@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>상황을 고려한 간이 원심분리기 만들기! - 적정기술 설계 프로젝트</title>
+  <style>
+    :root {
+      --primary: #3b82f6;
+      --primary-dark: #2563eb;
+      --mint: #10b981;
+      --mint-dark: #059669;
+      --violet: #8b5cf6;
+      --amber: #f59e0b;
+      --rose: #ef4444;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #eef6ff 0%, #f3fbf8 50%, #f6f2ff 100%);
+      min-height: 100vh;
+      color: var(--slate-800);
+      margin: 0;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1420px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-soft {
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 22px;
+      box-shadow: 0 10px 28px rgba(59, 130, 246, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      padding: 20px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #38bdf8, #34d399);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge-sky {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .sub-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-400);
+    }
+
+    h1.main-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--slate-800);
+      margin: 4px 0 0 0;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--slate-500);
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--slate-100);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #34d399, #a78bfa);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .step-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .step-pill {
+      padding: 7px 4px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--slate-200);
+      background: var(--slate-50);
+      color: var(--slate-400);
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 0.2s;
+    }
+
+    .step-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+    }
+
+    .step-pill.done {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 4fr 5fr 3fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .step-nav-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .panel-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 520px;
+    }
+
+    .scroll-col {
+      max-height: 760px;
+      overflow-y: auto;
+    }
+
+    .step-chip {
+      display: inline-block;
+      width: fit-content;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0284c7;
+    }
+
+    .sec-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--slate-800);
+      margin: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .body-text {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--slate-600);
+      margin: 0;
+    }
+
+    .info-box {
+      padding: 14px;
+      border-radius: 16px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      border: 1px solid var(--slate-200);
+      background: var(--slate-50);
+    }
+
+    .info-box.violet { background: #f5f3ff; border-color: #ddd6fe; color: #4c1d95; }
+    .info-box.rose { background: #fff1f2; border-color: #fecdd3; color: #881337; }
+    .info-box.sky { background: #f0f9ff; border-color: #bae6fd; color: #0c4a6e; }
+    .info-box.emerald { background: #ecfdf5; border-color: #a7f3d0; color: #064e3b; }
+    .info-box.amber { background: #fffbeb; border-color: #fde68a; color: #78350f; }
+
+    .feature-hint {
+      background: #ffffff;
+      border: 1px dashed #7dd3fc;
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-bottom: 6px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #334155;
+    }
+
+    .status-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .status-met { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+    .status-improve { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .status-unmet { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 10px 18px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled {
+      background: var(--slate-200) !important;
+      color: var(--slate-400) !important;
+      cursor: not-allowed;
+      box-shadow: none !important;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+
+    .btn-mint { background: var(--mint); color: #fff; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25); }
+    .btn-mint:hover:not(:disabled) { background: var(--mint-dark); }
+
+    .btn-grad {
+      background: linear-gradient(90deg, #0ea5e9, #10b981);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-ghost {
+      background: var(--slate-100);
+      color: var(--slate-700);
+      border: 1px solid var(--slate-200);
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--slate-200); }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--slate-700);
+      border: 1px solid var(--slate-300);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--slate-50); }
+
+    .w-full { width: 100%; }
+
+    .mission-card {
+      border: 2px solid var(--slate-200);
+      border-radius: 18px;
+      padding: 16px;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mission-card:hover { border-color: #7dd3fc; }
+    .mission-card.selected {
+      border-color: var(--primary);
+      background: #f0f9ff;
+      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.12);
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .tag-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--slate-100);
+      color: var(--slate-700);
+    }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-1 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+
+    .opt-btn {
+      padding: 10px;
+      border-radius: 14px;
+      border: 1.5px solid var(--slate-200);
+      background: #fff;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .opt-btn:hover { border-color: #93c5fd; }
+    .opt-btn.selected-sky { background: #eff6ff; border-color: #3b82f6; }
+    .opt-btn.selected-mint { background: #ecfdf5; border-color: #10b981; }
+    .opt-btn.selected-amber { background: #fffbeb; border-color: #f59e0b; }
+
+    .mini-btn {
+      padding: 7px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--slate-200);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--slate-700);
+      cursor: pointer;
+      text-align: center;
+    }
+    .mini-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .char-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .char-avatar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .char-name {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-top: 2px;
+    }
+
+    .speech-bubble {
+      position: relative;
+      background: #fff;
+      border-radius: 16px;
+      border: 2px solid #dbeafe;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--slate-700);
+      flex: 1;
+    }
+
+    .speech-bubble.momo {
+      border-color: #d1fae5;
+    }
+
+    .stat-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: #fff;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--slate-200);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: var(--slate-200);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    @keyframes spinFast {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes spinOscillate {
+      0% { transform: rotate(-160deg); }
+      50% { transform: rotate(160deg); }
+      100% { transform: rotate(-160deg); }
+    }
+    @keyframes pullCord {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(24px); }
+    }
+    @keyframes crankMove {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(25deg); }
+    }
+    @keyframes pedalPress {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(14px); }
+    }
+
+    .animate-spin-disc { transform-origin: 200px 180px; animation: spinFast 0.45s linear infinite; }
+    .animate-oscillate-disc { transform-origin: 200px 180px; animation: spinOscillate 0.75s ease-in-out infinite; }
+    .animate-pull-cord { animation: pullCord 0.75s ease-in-out infinite; }
+    .animate-crank { transform-origin: 200px 180px; animation: crankMove 0.45s linear infinite; }
+    .animate-pedal { animation: pedalPress 0.55s ease-in-out infinite; }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1.5px solid var(--slate-300);
+      font-size: 12.5px;
+      color: var(--slate-800);
+      background: #fff;
+    }
+    .form-input:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+    }
+
+    .footer-btns {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      z-index: 9999;
+      display: none;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card-soft">
+      <div class="header-top">
+        <div class="brand-box">
+          <div class="brand-icon">🧬</div>
+          <div>
+            <div class="badge-row">
+              <span class="badge-sky">고2 생명과학 · 세포와 물질대사</span>
+              <span class="sub-tag">적정기술 탐구 시뮬레이션</span>
+            </div>
+            <h1 class="main-title">상황을 고려한 간이 원심분리기 만들기! - 적정기술 설계 프로젝트</h1>
+          </div>
+        </div>
+        <button type="button" onclick="resetAllData()" class="btn btn-ghost">↺ 처음부터 다시</button>
+      </div>
+
+      <div>
+        <div class="progress-meta">
+          <span id="step-label">1단계: 임무 선택</span>
+          <span id="progress-text">진행도 14% (1 / 7)</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-fill" style="width: 14.28%"></div>
+        </div>
+        <div id="step-nav" class="step-nav-grid"></div>
+      </div>
+    </header>
+
+    <main class="workspace-grid">
+      <section id="left-panel" class="card-soft panel-col scroll-col"></section>
+      <section id="center-panel" class="card-soft panel-col"></section>
+      <aside id="right-panel" class="card-soft panel-col scroll-col"></aside>
+    </main>
+
+    <footer class="card-soft footer-bar">
+      <div style="font-size:12px; color:#64748b; display:flex; align-items:center; gap:8px;">
+        <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#34d399;"></span>
+        <span>모든 비용과 성능 수치는 수업용 가상 데이터이며, 혈액 분리는 교육용 단순화 모델입니다.</span>
+      </div>
+      <div id="footer-buttons" class="footer-btns"></div>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ==================== 1. 교육용 기초 데이터 ====================
+    var STEPS = [
+      { id: 1, short: '1. 임무 선택', title: '1단계: 해결할 지역 임무 선택' },
+      { id: 2, short: '2. 환경 분석', title: '2단계: 지역 환경 및 기술 제약 분석' },
+      { id: 3, short: '3. 장치 설계', title: '3단계: 상황을 고려한 간이 원심분리기 설계' },
+      { id: 4, short: '4. 실험 작동', title: '4단계: 안전 확인 및 혈액 분리 실험' },
+      { id: 5, short: '5. 분석·적합성', title: '5단계: 설계 결과 분석 및 지역 적합성 평가' },
+      { id: 6, short: '6. 적정기술 제안서', title: '6단계: 우리 모둠의 적정기술 제안서 작성' },
+      { id: 7, short: '7. 제안서 제출·PNG', title: '7단계: 최종 적정기술 제안서 확인 및 제출' }
+    ];
+
+    var MISSIONS = {
+      A: {
+        id: 'A',
+        badge: '임무 A · 경제성 & 간편성',
+        title: '전기가 부족한 농촌 지역',
+        shortName: '농촌지역',
+        summary: '전기 공급이 불안정하고 의료 장비를 구하기 어려운 농촌 지역입니다. 지역 주민이나 비전문가도 쉽게 사용할 수 있고 저렴하게 제작할 수 있는 혈액 분리 장치가 필요합니다.',
+        problem: '전력망이 닿지 않는 마을 보건소에서 고가의 전동 원심분리기를 사용할 수 없어 기초 혈액 시료 분리가 지연되고 있습니다.',
+        conditions: [
+          { title: '무전력 인력 구동', desc: '전기 없이 사람의 힘만으로 안정적으로 회전시킬 수 있어야 합니다.' },
+          { title: '총 제작 비용 1,000 P 이하', desc: '현지에서 쉽게 구할 수 있는 저렴한 재료로 제작 부담을 낮춰야 합니다.' },
+          { title: '높은 사용 편의성', desc: '비전문가도 직관적으로 작동법을 익히고 반복 사용할 수 있어야 합니다.' }
+        ]
+      },
+      B: {
+        id: 'B',
+        badge: '임무 B · 경량성 & 내충격성',
+        title: '오지의 이동 진료소',
+        shortName: '이동진료소',
+        summary: '의료진이 산악 지역이나 외딴 마을을 도보로 이동하며 진료를 수행합니다. 배낭에 직접 휴대해야 하므로 매우 가볍고 이동 중 충격에도 파손되지 않아야 합니다.',
+        problem: '험준한 산길을 걸어서 이동할 때 무겁거나 부피가 큰 장비는 휴대가 불가능하며, 배낭 속 충격으로 부품이 파손될 위험이 큽니다.',
+        conditions: [
+          { title: '총 무게 50g 이하 초경량', desc: '의료진이 다른 구급 물품과 함께 가볍게 휴대할 수 있어야 합니다.' },
+          { title: '내구성 80점 이상', desc: '이동 중 흔들림이나 외부 충격에도 변형되거나 부러지지 않아야 합니다.' },
+          { title: '간편한 현장 휴대성', desc: '좁은 임시 진료 공간에서도 빠르게 꺼내어 설치할 수 있어야 합니다.' }
+        ]
+      },
+      C: {
+        id: 'C',
+        badge: '임무 C · 내습성 & 위생 관리',
+        title: '고온 다습한 열대 지역',
+        shortName: '열대지역',
+        summary: '연중 기온과 습도가 매우 높은 열대 지역입니다. 종이 재질은 습기에 눅눅해져 쉽게 휘어지며, 위생적인 반복 사용을 위해 세척과 건조가 쉬워야 합니다.',
+        problem: '높은 습도로 인해 일반 종이 원판은 회전 중 찢어지거나 변형되기 쉽고, 시료가 묻었을 때 세척·소독이 어렵습니다.',
+        conditions: [
+          { title: '방수 또는 세척 가능 재질 필수', desc: '일반 골판지처럼 물에 젖는 재료는 사용할 수 없습니다.' },
+          { title: '내습성 80점 이상', desc: '고온다습한 환경에서도 원판이 휘어지지 않고 형태를 유지해야 합니다.' },
+          { title: '반복 사용 내구성', desc: '세척 후 여러 번 재사용해도 구조가 느슨해지지 않아야 합니다.' }
+        ]
+      }
+    };
+
+    var DRIVE_TYPES = {
+      pull: {
+        id: 'pull',
+        name: '줄 당김 방식',
+        desc: '양쪽 줄을 당기고 놓는 동작의 탄성과 꼬임으로 고속 왕복 회전을 만듭니다.',
+        featureSummary: '구조가 단순하고 가장 가볍고 저렴하지만, 일정한 리듬으로 당기는 숙련도가 필요합니다.',
+        baseCost: 120,
+        baseWeight: 6,
+        durabilityMod: 0,
+        easeMod: -4,
+        portabilityMod: 15
+      },
+      crank: {
+        id: 'crank',
+        name: '손잡이 회전 방식',
+        desc: '손잡이를 직접 돌려 회전축에 힘을 전달해 원판을 회전시킵니다.',
+        featureSummary: '작동 방법이 매우 직관적이어서 비전문가도 쉽게 반복 사용할 수 있으나, 지지대가 추가되어 무게가 조금 늘어납니다.',
+        baseCost: 240,
+        baseWeight: 16,
+        durabilityMod: 8,
+        easeMod: 16,
+        portabilityMod: -4
+      },
+      pedal: {
+        id: 'pedal',
+        name: '발판 구동 방식',
+        desc: '발판을 밟는 상하 운동으로 풀리를 돌려 원판을 안정적으로 회전시킵니다.',
+        featureSummary: '발로 구동해 양손이 자유롭고 큰 회전력을 내지만, 부품이 많아 무게와 제작 비용이 높습니다.',
+        baseCost: 340,
+        baseWeight: 26,
+        durabilityMod: 10,
+        easeMod: 12,
+        portabilityMod: -16
+      }
+    };
+
+    var MATERIALS = {
+      cardboard: {
+        id: 'cardboard',
+        name: '일반 골판지',
+        color: '#d4a373',
+        stroke: '#9c6644',
+        pattern: 'corrugated',
+        waterproof: false,
+        featureSummary: '매우 저렴하고(100P) 가벼워(10g) 구하기 쉽지만, 습기에 취약하고 반복 사용 시 내구성(48점)이 낮습니다.',
+        cost: 100,
+        weight: 10,
+        durability: 48,
+        moisture: 22
+      },
+      wax: {
+        id: 'wax',
+        name: '왁스 코팅지',
+        color: '#fef3c7',
+        stroke: '#d97706',
+        pattern: 'glossy',
+        waterproof: true,
+        featureSummary: '표면 왁스 코팅으로 기본 방수(내습성 76점)가 되면서 가볍고(14g) 비용이 합리적(200P)이지만, 강한 충격에는 한계가 있습니다.',
+        cost: 200,
+        weight: 14,
+        durability: 68,
+        moisture: 76
+      },
+      plastic: {
+        id: 'plastic',
+        name: '재활용 플라스틱판',
+        color: '#bae6fd',
+        stroke: '#0284c7',
+        pattern: 'smooth',
+        waterproof: true,
+        featureSummary: '방수·세척이 가능해 내습성(95점)과 내구성(86점)이 모두 우수하고, 적당한 무게(20g)로 반복 사용에 적합합니다.',
+        cost: 350,
+        weight: 20,
+        durability: 86,
+        moisture: 95
+      },
+      aluminum: {
+        id: 'aluminum',
+        name: '알루미늄 합금판',
+        color: '#cbd5e1',
+        stroke: '#475569',
+        pattern: 'metallic',
+        waterproof: true,
+        featureSummary: '내구성(96점)과 내습성(98점)이 가장 뛰어나지만, 무게(38g)와 제작 비용(600P)이 높아 경량·저비용 임무에는 불리할 수 있습니다.',
+        cost: 600,
+        weight: 38,
+        durability: 96,
+        moisture: 98
+      }
+    };
+
+    var HOLDERS = {
+      basic: {
+        id: 'basic',
+        name: '기본형 고정 장치',
+        featureSummary: '구조가 단순해 저렴(80P)하고 가볍지만(4g), 시료 고정 안정성(68점)이 상대적으로 낮아 큰 원판에서는 주의가 필요합니다.',
+        cost: 80,
+        weight: 4,
+        stability: 68,
+        durabilityMod: -4
+      },
+      reinforced: {
+        id: 'reinforced',
+        name: '보강형 안전 홀더',
+        featureSummary: '잠금 슬롯 구조로 시료 고정 안정성(94점)과 반복 내구성이 높지만, 비용(200P)과 무게(10g)가 다소 증가합니다.',
+        cost: 200,
+        weight: 10,
+        stability: 94,
+        durabilityMod: 8
+      }
+    };
+
+    var BLOOD_LAYERS = {
+      plasma: {
+        name: '상층: 혈장 (Plasma)',
+        ratio: '약 55%',
+        desc: '노란색을 띠는 혈액의 액체 성분으로, 대부분 물로 이루어져 있으며 영양소, 노폐물, 호르몬, 항체 등을 운반합니다.'
+      },
+      buffy: {
+        name: '중간층: 백혈구 및 혈소판층 (Buffy coat)',
+        ratio: '약 1% 미만',
+        desc: '혈장과 적혈구 사이에 형성되는 매우 얇은 흰색(연한 색) 층입니다. 면역 작용을 하는 백혈구와 혈액 응고에 관여하는 혈소판이 모여 있습니다.'
+      },
+      rbc: {
+        name: '하층: 적혈구 (Red Blood Cells)',
+        ratio: '약 45%',
+        desc: '밀도가 가장 커서 아래쪽으로 가라앉는 진한 붉은색 세포 성분입니다. 헤모글로빈을 포함하여 산소를 운반하는 역할을 합니다.'
+      }
+    };
+
+    // ==================== 2. 상태 관리 ====================
+    function getDefaultState() {
+      return {
+        step: 1,
+        missionId: null,
+        design: {
+          drive: 'pull',
+          material: 'wax',
+          holder: 'reinforced',
+          radius: 9,
+          duration: 3,
+          cordLength: 35,
+          cordMaterial: 'nylon',
+          handleLength: 10,
+          handleMaterial: 'plastic',
+          pedalMaterial: 'wood',
+          linkageType: 'belt',
+          frameStability: 'standard'
+        },
+        initialDesignSnapshot: null,
+        experiment: {
+          sampleMass: 5.0,
+          balanceMass: 2.0,
+          isBalanced: false,
+          isRunning: false,
+          progress: 0,
+          completed: false,
+          selectedLayer: 'plasma'
+        },
+        report: {
+          groupName: '생명탐구 1모둠',
+          proposalTitle: '상황 맞춤형 간이 혈액 원심분리기',
+          reasonDrive: '',
+          reasonMaterial: '',
+          reasonHolder: '',
+          reasonDetails: '',
+          strengths: '',
+          limitations: '',
+          suitabilityReason: '',
+          finalProposal: ''
+        }
+      };
+    }
+
+    function loadState() {
+      var base = getDefaultState();
+      try {
+        var saved = window.localStorage.getItem('centrifuge_sim_proposal_v5');
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object') {
+            base.step = parsed.step || 1;
+            base.missionId = parsed.missionId || null;
+            if (parsed.design) {
+              for (var k in parsed.design) {
+                if (Object.prototype.hasOwnProperty.call(base.design, k)) {
+                  base.design[k] = parsed.design[k];
+                }
+              }
+              if (!DRIVE_TYPES[base.design.drive]) base.design.drive = 'pull';
+            }
+            if (parsed.initialDesignSnapshot) base.initialDesignSnapshot = parsed.initialDesignSnapshot;
+            if (parsed.experiment) {
+              base.experiment.balanceMass = parsed.experiment.balanceMass || 2.0;
+              base.experiment.completed = !!parsed.experiment.completed;
+              base.experiment.selectedLayer = parsed.experiment.selectedLayer || 'plasma';
+            }
+            if (parsed.report) {
+              for (var rk in parsed.report) {
+                if (Object.prototype.hasOwnProperty.call(base.report, rk)) {
+                  base.report[rk] = parsed.report[rk] || base.report[rk];
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      return base;
+    }
+
+    var state = loadState();
+    var runTimer = null;
+
+    function saveState() {
+      try {
+        window.localStorage.setItem('centrifuge_sim_proposal_v5', JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function resetAllData() {
+      if (runTimer) {
+        clearInterval(runTimer);
+        runTimer = null;
+      }
+      try {
+        window.localStorage.removeItem('centrifuge_sim_proposal_v5');
+      } catch (e) {}
+      state = getDefaultState();
+      renderAll();
+      showToast('모든 설계와 제안서 내역이 초기화되었습니다.');
+    }
+
+    function showToast(msg) {
+      var toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(function() {
+        toast.style.display = 'none';
+      }, 2800);
+    }
+
+    // ==================== 3. 성능 및 지역 적합성 평가 엔진 ====================
+    function calculateMetrics(design) {
+      if (!design) design = state.design;
+      var drive = DRIVE_TYPES[design.drive] || DRIVE_TYPES.pull;
+      var mat = MATERIALS[design.material] || MATERIALS.wax;
+      var holder = HOLDERS[design.holder] || HOLDERS.reinforced;
+
+      var radiusDiff = design.radius - 9;
+      var radiusCost = Math.round(radiusDiff * 18);
+      var radiusWeight = Math.round(radiusDiff * 1.6 * 10) / 10;
+
+      var detailCost = 0;
+      var detailWeight = 0;
+      var detailDurability = 0;
+      var detailEase = 0;
+      var detailMoisture = 0;
+
+      if (design.drive === 'pull') {
+        var cordMap = {
+          cotton: { cost: 20, weight: 1, dur: -8, ease: 2 },
+          nylon: { cost: 50, weight: 2, dur: 4, ease: 4 },
+          kevlar: { cost: 130, weight: 3, dur: 12, ease: 6 }
+        };
+        var c = cordMap[design.cordMaterial] || cordMap.nylon;
+        detailCost += c.cost + Math.round((design.cordLength - 20) * 1.2);
+        detailWeight += c.weight + Math.round((design.cordLength - 20) * 0.08 * 10) / 10;
+        detailDurability += c.dur;
+        detailEase += c.ease;
+      } else if (design.drive === 'crank') {
+        var hMap = {
+          wood: { cost: 40, weight: 4, dur: 2, ease: 4, moist: -6 },
+          plastic: { cost: 70, weight: 5, dur: 5, ease: 6, moist: 4 },
+          metal: { cost: 140, weight: 11, dur: 12, ease: 5, moist: 5 }
+        };
+        var h = hMap[design.handleMaterial] || hMap.plastic;
+        detailCost += h.cost + Math.round((design.handleLength - 6) * 6);
+        detailWeight += h.weight + Math.round((design.handleLength - 6) * 0.5 * 10) / 10;
+        detailDurability += h.dur;
+        detailEase += h.ease + (design.handleLength >= 9 ? 3 : -2);
+        detailMoisture += h.moist;
+      } else if (design.drive === 'pedal') {
+        var pMap = {
+          wood: { cost: 60, weight: 8, dur: 2, moist: -8 },
+          plastic: { cost: 110, weight: 9, dur: 6, moist: 5 },
+          metal: { cost: 190, weight: 16, dur: 14, moist: 6 }
+        };
+        var lMap = {
+          rope: { cost: 30, weight: 2, dur: -4, ease: -2 },
+          belt: { cost: 80, weight: 4, dur: 5, ease: 5 },
+          gear: { cost: 150, weight: 8, dur: 10, ease: 8 }
+        };
+        var pMat = pMap[design.pedalMaterial] || pMap.wood;
+        var link = lMap[design.linkageType] || lMap.belt;
+        var stab = design.frameStability === 'reinforced'
+          ? { cost: 90, weight: 7, dur: 10, ease: 4 }
+          : { cost: 20, weight: 2, dur: -3, ease: 0 };
+
+        detailCost += pMat.cost + link.cost + stab.cost;
+        detailWeight += pMat.weight + link.weight + stab.weight;
+        detailDurability += pMat.dur + link.dur + stab.dur;
+        detailEase += link.ease + stab.ease;
+        detailMoisture += pMat.moist;
+      }
+
+      var totalCost = Math.max(150, drive.baseCost + mat.cost + holder.cost + radiusCost + detailCost);
+      var totalWeight = Math.max(12, Math.round((drive.baseWeight + mat.weight + holder.weight + radiusWeight + detailWeight) * 10) / 10);
+
+      function clamp(v) { return Math.max(10, Math.min(100, Math.round(v))); }
+
+      var durability = clamp(mat.durability + drive.durabilityMod + holder.durabilityMod + detailDurability - Math.max(0, design.radius - 12) * 3);
+      var moisture = clamp(mat.moisture + detailMoisture);
+      var ease = clamp(68 + drive.easeMod + detailEase - Math.max(0, design.radius - 13) * 3);
+      var stability = clamp(holder.stability - Math.max(0, design.radius - 11) * 4 + (design.drive === 'pedal' ? 3 : 0));
+      var portability = clamp(100 - totalWeight * 1.15 + drive.portabilityMod - (design.radius - 8) * 2.5);
+
+      return {
+        cost: totalCost,
+        weight: totalWeight,
+        durability: durability,
+        moisture: moisture,
+        ease: ease,
+        stability: stability,
+        portability: portability,
+        waterproof: mat.waterproof
+      };
+    }
+
+    function evaluateMissionFit(missionId, metrics, design) {
+      if (!missionId) return { score: 0, checks: [], contextNote: '' };
+      var d = design || state.design;
+      var checks = [];
+      var score = 0;
+      var contextNote = '';
+
+      if (missionId === 'A') {
+        contextNote = '전기가 불안정하고 의료 예산이 제한된 농촌 지역에서는 무전력 구동, 저렴한 제작비, 비전문가도 쉽게 다룰 수 있는 구조가 핵심입니다.';
+        var costStatus = metrics.cost <= 1000 ? '충족' : (metrics.cost <= 1200 ? '개선 필요' : '미충족');
+        var easeStatus = metrics.ease >= 75 ? '충족' : (metrics.ease >= 65 ? '개선 필요' : '미충족');
+        var durStatus = metrics.durability >= 65 ? '충족' : (metrics.durability >= 50 ? '개선 필요' : '미충족');
+        var stabStatus = metrics.stability >= 70 ? '충족' : (metrics.stability >= 55 ? '개선 필요' : '미충족');
+
+        checks.push({
+          label: '제작 비용 (목표 1,000 P 이하)',
+          value: metrics.cost + ' P',
+          status: costStatus,
+          tip: '농촌 지역 보급을 위해 원판 재료를 왁스 코팅지나 골판지로 바꾸거나 구동 방식을 조정해 비용을 낮춰 보세요.'
+        });
+        checks.push({
+          label: '사용 편의성 (목표 75점 이상)',
+          value: metrics.ease + '점',
+          status: easeStatus,
+          tip: '지역 주민이나 비전문가도 쉽게 쓰도록 손잡이 회전 방식이나 안정적인 세부 옵션을 검토해 보세요.'
+        });
+        checks.push({
+          label: '무전력 반복 사용 내구성 (목표 65점 이상)',
+          value: metrics.durability + '점',
+          status: durStatus,
+          tip: '전기 없이 반복 활용하려면 내구성 보완이 필요합니다.'
+        });
+        checks.push({
+          label: '시료 고정 안정성 (목표 70점 이상)',
+          value: metrics.stability + '점',
+          status: stabStatus,
+          tip: '보강형 안전 홀더를 선택하면 현장 안전성을 높일 수 있습니다.'
+        });
+
+        score = Math.round(
+          (metrics.cost <= 1000 ? 35 : Math.max(5, 35 - (metrics.cost - 1000) / 18)) +
+          (metrics.ease * 0.3) +
+          (metrics.durability * 0.2) +
+          (metrics.stability * 0.15)
+        );
+      } else if (missionId === 'B') {
+        contextNote = '산악·외딴 지역을 도보로 이동하는 진료소에서는 배낭 휴대가 가능한 초경량(50g 이하)과 이동 중 충격에 견디는 내구성이 핵심입니다.';
+        var weightStatus = metrics.weight <= 50 ? '충족' : (metrics.weight <= 62 ? '개선 필요' : '미충족');
+        var durStatus2 = metrics.durability >= 80 ? '충족' : (metrics.durability >= 65 ? '개선 필요' : '미충족');
+        var portStatus = metrics.portability >= 70 ? '충족' : (metrics.portability >= 55 ? '개선 필요' : '미충족');
+        var stabStatus2 = metrics.stability >= 75 ? '충족' : (metrics.stability >= 60 ? '개선 필요' : '미충족');
+
+        checks.push({
+          label: '총 무게 (목표 50g 이하)',
+          value: metrics.weight + 'g',
+          status: weightStatus,
+          tip: '도보 이동 부담을 줄이려면 줄 당김 방식과 가벼운 재질, 적정한 반지름(7~9cm) 조합이 유리합니다.'
+        });
+        checks.push({
+          label: '내충격·반복 내구성 (목표 80점 이상)',
+          value: metrics.durability + '점',
+          status: durStatus2,
+          tip: '산길 이동 중 파손을 줄이려면 재활용 플라스틱판·알루미늄 합금판이나 보강형 홀더를 검토해 보세요.'
+        });
+        checks.push({
+          label: '현장 휴대성 (목표 70점 이상)',
+          value: metrics.portability + '점',
+          status: portStatus,
+          tip: '원판 반지름을 줄이고 부피가 작은 구동 방식을 선택하면 휴대성이 높아집니다.'
+        });
+        checks.push({
+          label: '시료 고정 안정성 (목표 75점 이상)',
+          value: metrics.stability + '점',
+          status: stabStatus2,
+          tip: '야외 임시 진료 환경에서도 튜브가 이탈하지 않도록 고정 장치를 점검해 보세요.'
+        });
+
+        score = Math.round(
+          (metrics.weight <= 50 ? 35 : Math.max(5, 35 - (metrics.weight - 50) * 1.1)) +
+          (metrics.durability * 0.35) +
+          (metrics.portability * 0.15) +
+          (metrics.stability * 0.15)
+        );
+      } else if (missionId === 'C') {
+        contextNote = '고온 다습한 열대 지역에서는 습기로 인한 원판 변형을 막고, 세척·소독 후 반복 사용할 수 있는 방수 재질과 높은 내습성이 핵심입니다.';
+        var wpStatus = metrics.waterproof ? '충족' : '미충족';
+        var moistStatus = metrics.moisture >= 80 ? '충족' : (metrics.moisture >= 65 ? '개선 필요' : '미충족');
+        var durStatus3 = metrics.durability >= 75 ? '충족' : (metrics.durability >= 60 ? '개선 필요' : '미충족');
+        var stabStatus3 = metrics.stability >= 75 ? '충족' : (metrics.stability >= 60 ? '개선 필요' : '미충족');
+
+        checks.push({
+          label: '방수·세척 가능 재질 필수',
+          value: metrics.waterproof ? '충족 (' + MATERIALS[d.material].name + ')' : '미충족 (습기 취약)',
+          status: wpStatus,
+          tip: '일반 골판지는 습기에 젖어 변형됩니다. 재활용 플라스틱판, 알루미늄 합금판, 왁스 코팅지를 선택해 주세요.'
+        });
+        checks.push({
+          label: '내습성 (목표 80점 이상)',
+          value: metrics.moisture + '점',
+          status: moistStatus,
+          tip: '고온다습한 환경에서 변형을 막으려면 재활용 플라스틱판이나 알루미늄 합금판이 효과적입니다.'
+        });
+        checks.push({
+          label: '위생적 반복 사용 내구성 (목표 75점 이상)',
+          value: metrics.durability + '점',
+          status: durStatus3,
+          tip: '세척 후 여러 번 재사용해도 구조가 유지되는지 확인해 보세요.'
+        });
+        checks.push({
+          label: '시료 고정 안정성 (목표 75점 이상)',
+          value: metrics.stability + '점',
+          status: stabStatus3,
+          tip: '습한 환경에서도 튜브를 단단히 잡아주는 고정 장치가 유리합니다.'
+        });
+
+        score = Math.round(
+          (metrics.waterproof ? 25 : 0) +
+          (metrics.moisture * 0.35) +
+          (metrics.durability * 0.25) +
+          (metrics.stability * 0.15)
+        );
+      }
+
+      return { score: Math.min(100, Math.max(0, score)), checks: checks, contextNote: contextNote };
+    }
+
+    function getStatusBadgeHTML(status) {
+      if (status === '충족') return '<span class="status-badge status-met">✓ 충족</span>';
+      if (status === '개선 필요') return '<span class="status-badge status-improve">◐ 개선 필요</span>';
+      return '<span class="status-badge status-unmet">✕ 미충족</span>';
+    }
+
+    // ==================== 4. SVG 일러스트 렌더링 ====================
+    function renderCharacters(lumiMood, lumiText, momoMood, momoText) {
+      var lumiEye = lumiMood === 'surprised'
+        ? '<circle cx="23" cy="24" r="3" fill="#1e293b"/><circle cx="37" cy="24" r="3" fill="#1e293b"/>'
+        : lumiMood === 'think'
+        ? '<path d="M20 24 Q23 22 26 24" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="37" cy="24" r="2.3" fill="#1e293b"/>'
+        : '<path d="M20 24 Q23 20 26 24" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M34 24 Q37 20 40 24" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+
+      var momoEye = momoMood === 'alert'
+        ? '<circle cx="23" cy="26" r="3" fill="#1e293b"/><circle cx="37" cy="26" r="3" fill="#1e293b"/><path d="M26 34 Q30 31 34 34" stroke="#1e293b" stroke-width="2" fill="none"/>'
+        : momoMood === 'think'
+        ? '<circle cx="23" cy="26" r="2.2" fill="#1e293b"/><path d="M34 26 L40 26" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/><path d="M27 33 Q30 32 33 33" stroke="#1e293b" stroke-width="2" fill="none"/>'
+        : '<path d="M20 26 Q23 22 26 26" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M34 26 Q37 22 40 26" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M26 32 Q30 36 34 32" stroke="#1e293b" stroke-width="2" fill="none" stroke-linecap="round"/>';
+
+      return (
+        '<div style="display:flex; flex-direction:column; gap:12px;">' +
+          '<div class="char-row">' +
+            '<div class="char-avatar">' +
+              '<svg width="56" height="60" viewBox="0 0 60 64">' +
+                '<circle cx="30" cy="25" r="17" fill="#ffe4e6" stroke="#93c5fd" stroke-width="2"/>' +
+                '<path d="M14 22 Q18 8 30 9 Q42 8 46 22 Q39 16 30 17 Q21 16 14 22 Z" fill="#60a5fa"/>' +
+                lumiEye +
+                '<circle cx="19" cy="28" r="2.5" fill="#fda4af" opacity="0.7"/>' +
+                '<circle cx="41" cy="28" r="2.5" fill="#fda4af" opacity="0.7"/>' +
+                '<path d="M26 30 Q30 34 34 30" stroke="#1e293b" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+                '<path d="M15 58 L18 41 L42 41 L45 58 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>' +
+                '<path d="M26 41 L30 50 L34 41" fill="#e0f2fe" stroke="#93c5fd" stroke-width="1.5"/>' +
+              '</svg>' +
+              '<span class="char-name" style="background:#e0f2fe; color:#0369a1;">루미 (과학)</span>' +
+            '</div>' +
+            '<div class="speech-bubble">' + lumiText + '</div>' +
+          '</div>' +
+          '<div class="char-row">' +
+            '<div class="char-avatar">' +
+              '<svg width="56" height="60" viewBox="0 0 60 64">' +
+                '<circle cx="30" cy="27" r="16" fill="#fef3c7" stroke="#6ee7b7" stroke-width="2"/>' +
+                '<path d="M13 21 Q15 8 30 8 Q45 8 47 21 Z" fill="#fbbf24" stroke="#d97706" stroke-width="1.8"/>' +
+                '<rect x="11" y="19" width="38" height="4" rx="2" fill="#f59e0b"/>' +
+                momoEye +
+                '<circle cx="19" cy="30" r="2.3" fill="#fca5a5" opacity="0.7"/>' +
+                '<circle cx="41" cy="30" r="2.3" fill="#fca5a5" opacity="0.7"/>' +
+                '<path d="M15 58 L18 42 L42 42 L45 58 Z" fill="#34d399" stroke="#059669" stroke-width="1.8"/>' +
+                '<rect x="26" y="42" width="8" height="16" fill="#ecfdf5"/>' +
+              '</svg>' +
+              '<span class="char-name" style="background:#d1fae5; color:#065f46;">모모 (설계)</span>' +
+            '</div>' +
+            '<div class="speech-bubble momo">' + momoText + '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function renderMissionIllustration(missionId) {
+      if (missionId === 'A') {
+        return '<svg viewBox="0 0 320 130" style="width:100%; height:130px; border-radius:16px; background:linear-gradient(180deg,#fef3c7,#ecfccb); border:1px solid #fde68a;">' +
+          '<circle cx="265" cy="32" r="18" fill="#fbbf24" opacity="0.85"/>' +
+          '<path d="M0 95 Q80 72 170 92 T320 88 L320 130 L0 130 Z" fill="#bef264"/>' +
+          '<path d="M0 105 Q120 88 320 108 L320 130 L0 130 Z" fill="#86efac"/>' +
+          '<rect x="65" y="56" width="74" height="46" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>' +
+          '<polygon points="56,58 102,30 148,58" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>' +
+          '<rect x="93" y="74" width="18" height="28" fill="#b45309"/>' +
+          '<rect x="74" y="66" width="12" height="12" fill="#e0f2fe" stroke="#d97706" stroke-width="1.5"/>' +
+          '<line x1="205" y1="45" x2="205" y2="104" stroke="#78350f" stroke-width="4"/>' +
+          '<line x1="191" y1="54" x2="219" y2="54" stroke="#78350f" stroke-width="3"/>' +
+          '<path d="M219 54 Q232 68 238 62" stroke="#ef4444" stroke-width="2" fill="none" stroke-dasharray="3,2"/>' +
+          '<text x="225" y="82" font-size="11" font-weight="bold" fill="#b91c1c">전력 불안정</text>' +
+        '</svg>';
+      }
+      if (missionId === 'B') {
+        return '<svg viewBox="0 0 320 130" style="width:100%; height:130px; border-radius:16px; background:linear-gradient(180deg,#e0f2fe,#eef2ff); border:1px solid #bae6fd;">' +
+          '<polygon points="10,115 85,34 165,115" fill="#93c5fd"/>' +
+          '<polygon points="85,34 66,55 82,52 94,60 106,52" fill="#ffffff"/>' +
+          '<polygon points="115,115 205,26 295,115" fill="#60a5fa"/>' +
+          '<polygon points="205,26 184,48 202,44 214,54 227,46" fill="#ffffff"/>' +
+          '<path d="M0 108 Q160 95 320 112 L320 130 L0 130 Z" fill="#6ee7b7"/>' +
+          '<rect x="52" y="76" width="34" height="36" rx="8" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>' +
+          '<rect x="65" y="85" width="8" height="18" fill="#ffffff"/>' +
+          '<rect x="60" y="90" width="18" height="8" fill="#ffffff"/>' +
+          '<text x="96" y="96" font-size="11" font-weight="bold" fill="#1e3a8a">초경량 배낭 휴대 필수 (50g 이하)</text>' +
+        '</svg>';
+      }
+      return '<svg viewBox="0 0 320 130" style="width:100%; height:130px; border-radius:16px; background:linear-gradient(180deg,#ccfbf1,#d1fae5); border:1px solid #a7f3d0;">' +
+        '<path d="M0 104 Q160 94 320 106 L320 130 L0 130 Z" fill="#34d399"/>' +
+        '<path d="M68 106 Q74 72 66 46" stroke="#92400e" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+        '<path d="M66 46 Q40 36 28 52" stroke="#059669" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+        '<path d="M66 46 Q92 34 106 50" stroke="#10b981" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+        '<path d="M66 46 Q46 24 34 32" stroke="#047857" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+        '<path d="M66 46 Q86 22 98 32" stroke="#047857" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+        '<path d="M185 32 C185 32 172 50 172 58 A13 13 0 0 0 198 58 C198 50 185 32 185 32 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>' +
+        '<path d="M225 44 C225 44 215 58 215 64 A10 10 0 0 0 235 64 C235 58 225 44 225 44 Z" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>' +
+        '<text x="155" y="90" font-size="11" font-weight="bold" fill="#065f46">고온 다습 · 방수/세척 재질 필수</text>' +
+      '</svg>';
+    }
+
+    function renderCentrifugeSVG(design, options) {
+      if (!design) design = state.design;
+      options = options || {};
+      var isRunning = !!options.isRunning;
+      var showTubes = options.showTubes !== false;
+      var isBalanced = options.isBalanced !== false;
+      var separated = !!options.separated;
+      var compact = !!options.compact;
+
+      var mat = MATERIALS[design.material] || MATERIALS.wax;
+      var driveInfo = DRIVE_TYPES[design.drive] || DRIVE_TYPES.pull;
+      var radiusPx = 46 + (design.radius - 5) * 4.4;
+      var tubeOffset = Math.max(24, radiusPx - 20);
+      var isReinforced = design.holder === 'reinforced';
+
+      var textureLayer = '';
+      if (mat.pattern === 'corrugated') {
+        textureLayer = '<g opacity="0.28" stroke="#78350f" stroke-width="1.5">' +
+          '<line x1="' + (200 - radiusPx + 14) + '" y1="150" x2="' + (200 + radiusPx - 14) + '" y2="150"/>' +
+          '<line x1="' + (200 - radiusPx + 8) + '" y1="165" x2="' + (200 + radiusPx - 8) + '" y2="165"/>' +
+          '<line x1="' + (200 - radiusPx + 8) + '" y1="195" x2="' + (200 + radiusPx - 8) + '" y2="195"/>' +
+          '<line x1="' + (200 - radiusPx + 14) + '" y1="210" x2="' + (200 + radiusPx - 14) + '" y2="210"/>' +
+        '</g>';
+      } else if (mat.pattern === 'glossy') {
+        textureLayer = '<path d="M ' + (200 - radiusPx * 0.55) + ' ' + (180 - radiusPx * 0.45) + ' A ' + (radiusPx * 0.7) + ' ' + (radiusPx * 0.7) + ' 0 0 1 ' + (200 + radiusPx * 0.45) + ' ' + (180 - radiusPx * 0.55) + '" stroke="#ffffff" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.75"/>';
+      } else if (mat.pattern === 'smooth') {
+        textureLayer = '<circle cx="200" cy="180" r="' + (radiusPx - 8) + '" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="10,6" opacity="0.65"/>';
+      } else if (mat.pattern === 'metallic') {
+        textureLayer = '<line x1="' + (200 - radiusPx * 0.65) + '" y1="' + (180 - radiusPx * 0.65) + '" x2="' + (200 + radiusPx * 0.65) + '" y2="' + (180 + radiusPx * 0.65) + '" stroke="#ffffff" stroke-width="6" opacity="0.45"/>' +
+          '<circle cx="200" cy="180" r="' + (radiusPx - 6) + '" fill="none" stroke="#64748b" stroke-width="1.5"/>';
+      }
+
+      var driveBackLayer = '';
+      var driveFrontLayer = '';
+      var cordColor = design.cordMaterial === 'kevlar' ? '#eab308' : design.cordMaterial === 'nylon' ? '#3b82f6' : '#94a3b8';
+
+      if (design.drive === 'pull') {
+        var pullClass = isRunning ? 'animate-pull-cord' : '';
+        driveBackLayer = '<g class="' + pullClass + '">' +
+          '<path d="M 42 175 Q 120 171 194 176" stroke="' + cordColor + '" stroke-width="3.5" fill="none"/>' +
+          '<path d="M 42 185 Q 120 189 194 184" stroke="' + cordColor + '" stroke-width="3.5" fill="none"/>' +
+          '<path d="M 206 176 Q 280 171 358 175" stroke="' + cordColor + '" stroke-width="3.5" fill="none"/>' +
+          '<path d="M 206 184 Q 280 189 358 185" stroke="' + cordColor + '" stroke-width="3.5" fill="none"/>' +
+          '<rect x="24" y="162" width="18" height="36" rx="8" fill="#60a5fa" stroke="#1d4ed8" stroke-width="2"/>' +
+          '<rect x="358" y="162" width="18" height="36" rx="8" fill="#60a5fa" stroke="#1d4ed8" stroke-width="2"/>' +
+        '</g>';
+      } else if (design.drive === 'crank') {
+        var handleColor = design.handleMaterial === 'metal' ? '#64748b' : design.handleMaterial === 'wood' ? '#b45309' : '#10b981';
+        var crankClass = isRunning ? 'animate-crank' : '';
+        var hLen = 28 + (design.handleLength - 6) * 4;
+        driveBackLayer = '<path d="M 165 295 L 185 180 L 215 180 L 235 295 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>' +
+          '<rect x="135" y="290" width="130" height="14" rx="7" fill="#94a3b8"/>';
+        driveFrontLayer = '<g class="' + crankClass + '">' +
+          '<line x1="200" y1="180" x2="' + (200 + hLen) + '" y2="' + (180 - hLen * 0.7) + '" stroke="#475569" stroke-width="6" stroke-linecap="round"/>' +
+          '<circle cx="' + (200 + hLen) + '" cy="' + (180 - hLen * 0.7) + '" r="10" fill="' + handleColor + '" stroke="#1e293b" stroke-width="2"/>' +
+        '</g>';
+      } else if (design.drive === 'pedal') {
+        var pedalColor = design.pedalMaterial === 'metal' ? '#64748b' : design.pedalMaterial === 'plastic' ? '#38bdf8' : '#d97706';
+        var pedalClass = isRunning ? 'animate-pedal' : '';
+        driveBackLayer = '<rect x="188" y="180" width="24" height="122" rx="6" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>' +
+          '<rect x="115" y="296" width="170" height="14" rx="7" fill="#64748b"/>' +
+          '<line x1="194" y1="186" x2="175" y2="275" stroke="#0f172a" stroke-width="3" stroke-dasharray="' + (design.linkageType === 'gear' ? '4,3' : 'none') + '"/>' +
+          '<g class="' + pedalClass + '">' +
+            '<rect x="128" y="268" width="66" height="13" rx="6" fill="' + pedalColor + '" stroke="#1e293b" stroke-width="2"/>' +
+            '<text x="161" y="262" text-anchor="middle" font-size="10" font-weight="bold" fill="#475569">발판</text>' +
+          '</g>';
+      }
+
+      var tubesLayer = '';
+      if (showTubes) {
+        var leftX = 200 - tubeOffset;
+        var rightX = 200 + tubeOffset;
+
+        var holderSVG = isReinforced
+          ? '<rect x="' + (leftX - 18) + '" y="167" width="36" height="26" rx="6" fill="#10b981" stroke="#065f46" stroke-width="2"/>' +
+            '<rect x="' + (rightX - 18) + '" y="167" width="36" height="26" rx="6" fill="#10b981" stroke="#065f46" stroke-width="2"/>'
+          : '<rect x="' + (leftX - 14) + '" y="172" width="28" height="16" rx="3" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="4,2"/>' +
+            '<rect x="' + (rightX - 14) + '" y="172" width="28" height="16" rx="3" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="4,2"/>';
+
+        var sampleFill = separated
+          ? '<rect x="' + (leftX - 13) + '" y="175" width="9" height="10" fill="#dc2626"/>' +
+            '<rect x="' + (leftX - 4) + '" y="175" width="2.5" height="10" fill="#ffffff"/>' +
+            '<rect x="' + (leftX - 1.5) + '" y="175" width="12.5" height="10" fill="#fde047"/>'
+          : '<rect x="' + (leftX - 13) + '" y="175" width="24" height="10" fill="#ef4444"/>';
+
+        var balanceFillWidth = Math.min(24, Math.max(6, (state.experiment.balanceMass / 5.0) * 24));
+        var balanceColor = isBalanced ? '#38bdf8' : '#fb923c';
+
+        tubesLayer = holderSVG +
+          '<rect x="' + (leftX - 15) + '" y="174" width="28" height="12" rx="5" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>' +
+          sampleFill +
+          '<rect x="' + (leftX + 11) + '" y="173" width="4" height="14" rx="1.5" fill="#dc2626"/>' +
+          '<rect x="' + (rightX - 13) + '" y="174" width="28" height="12" rx="5" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>' +
+          '<rect x="' + (rightX + 13 - balanceFillWidth) + '" y="175" width="' + balanceFillWidth + '" height="10" fill="' + balanceColor + '"/>' +
+          '<rect x="' + (rightX - 15) + '" y="173" width="4" height="14" rx="1.5" fill="#0284c7"/>';
+
+        if (!compact) {
+          tubesLayer += '<g>' +
+            '<rect x="' + (leftX - 34) + '" y="143" width="68" height="18" rx="9" fill="#fee2e2" stroke="#fca5a5" stroke-width="1"/>' +
+            '<text x="' + leftX + '" y="155" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#991b1b">시료 튜브</text>' +
+            '<rect x="' + (rightX - 36) + '" y="143" width="72" height="18" rx="9" fill="' + (isBalanced ? '#e0f2fe' : '#ffedd5') + '" stroke="' + (isBalanced ? '#7dd3fc' : '#fdba74') + '" stroke-width="1"/>' +
+            '<text x="' + rightX + '" y="155" text-anchor="middle" font-size="9.5" font-weight="bold" fill="' + (isBalanced ? '#075985' : '#9a3412') + '">균형용 튜브</text>' +
+          '</g>';
+        }
+      }
+
+      var discAnimClass = isRunning
+        ? (design.drive === 'pull' ? 'animate-oscillate-disc' : 'animate-spin-disc')
+        : '';
+
+      var svgHeight = compact ? '190px' : '305px';
+      var guideSVG = !compact
+        ? '<line x1="200" y1="180" x2="200" y2="' + (180 - radiusPx) + '" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3,3"/>' +
+          '<rect x="206" y="' + (180 - radiusPx / 2 - 9) + '" width="54" height="18" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>' +
+          '<text x="233" y="' + (180 - radiusPx / 2 + 3) + '" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155">r = ' + design.radius + 'cm</text>'
+        : '';
+
+      var legendSVG = !compact
+        ? '<g transform="translate(18, 294)">' +
+            '<rect x="0" y="0" width="114" height="22" rx="11" fill="#f1f5f9"/>' +
+            '<text x="57" y="14" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155">' + driveInfo.name + '</text>' +
+            '<rect x="122" y="0" width="124" height="22" rx="11" fill="#f1f5f9"/>' +
+            '<text x="184" y="14" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155">' + mat.name + '</text>' +
+            '<rect x="254" y="0" width="110" height="22" rx="11" fill="' + (isReinforced ? '#dcfce7' : '#fef3c7') + '"></rect>' +
+            '<text x="309" y="14" text-anchor="middle" font-size="10" font-weight="bold" fill="' + (isReinforced ? '#166534' : '#92400e') + '">' + (isReinforced ? '보강형 홀더' : '기본형 홀더') + '</text>' +
+          '</g>'
+        : '';
+
+      return '<svg viewBox="0 0 400 330" style="width:100%; height:' + svgHeight + '; display:block;">' +
+        '<rect x="6" y="6" width="388" height="318" rx="22" fill="#f8fbff" stroke="#dbeafe" stroke-width="2"/>' +
+        guideSVG +
+        driveBackLayer +
+        '<g class="' + discAnimClass + '">' +
+          '<circle cx="200" cy="180" r="' + radiusPx + '" fill="' + mat.color + '" stroke="' + mat.stroke + '" stroke-width="4"/>' +
+          textureLayer +
+          '<circle cx="200" cy="180" r="11" fill="#ffffff" stroke="#334155" stroke-width="2.5"/>' +
+          '<circle cx="195" cy="180" r="2.2" fill="#334155"/>' +
+          '<circle cx="205" cy="180" r="2.2" fill="#334155"/>' +
+          tubesLayer +
+        '</g>' +
+        driveFrontLayer +
+        legendSVG +
+      '</svg>';
+    }
+
+    // ==================== 5. 단계별 화면 렌더링 ====================
+    function renderHeader() {
+      var current = STEPS[state.step - 1] || STEPS[0];
+      var pct = Math.round((state.step / STEPS.length) * 100);
+      document.getElementById('step-label').textContent = current.title;
+      document.getElementById('progress-text').textContent = '진행도 ' + pct + '% (' + state.step + ' / ' + STEPS.length + ')';
+      document.getElementById('progress-bar').style.width = pct + '%';
+
+      var nav = document.getElementById('step-nav');
+      nav.innerHTML = STEPS.map(function(s) {
+        var cls = s.id === state.step ? 'step-pill active' : (s.id < state.step ? 'step-pill done' : 'step-pill');
+        return '<button type="button" onclick="goToStep(' + s.id + ')" class="' + cls + '">' + s.short + '</button>';
+      }).join('');
+    }
+
+    function renderPerformancePanel(metrics, missionId) {
+      var bars = [
+        { label: '내구성', value: metrics.durability, color: '#38bdf8' },
+        { label: '내습성', value: metrics.moisture, color: '#2dd4bf' },
+        { label: '사용 편의성', value: metrics.ease, color: '#a78bfa' },
+        { label: '시료 고정 안정성', value: metrics.stability, color: '#34d399' },
+        { label: '휴대성', value: metrics.portability, color: '#fbbf24' }
+      ];
+
+      var targetHint = '';
+      if (missionId === 'A') targetHint = '목표: 비용 ≤ 1,000 P · 무전력 & 사용 편의성';
+      else if (missionId === 'B') targetHint = '목표: 무게 ≤ 50g · 내구성 ≥ 80점 & 휴대성';
+      else if (missionId === 'C') targetHint = '목표: 방수 재질 필수 · 내습성 ≥ 80점 & 반복 사용';
+
+      var costColor = (missionId === 'A' && metrics.cost > 1000) ? '#e11d48' : '#1e293b';
+      var weightColor = (missionId === 'B' && metrics.weight > 50) ? '#e11d48' : '#1e293b';
+
+      return '<div class="info-box" style="display:flex; flex-direction:column; gap:10px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+          '<strong style="font-size:13.5px; color:#1e293b;">📊 실시간 장치 성능 정보</strong>' +
+          '<span style="font-size:11px; color:#94a3b8;">교육용 가상 수치</span>' +
+        '</div>' +
+        (targetHint ? '<div style="font-size:12px; font-weight:700; color:#4338ca; background:#eef2ff; padding:6px 10px; border-radius:10px;">' + targetHint + '</div>' : '') +
+        '<div class="stat-grid-2">' +
+          '<div class="stat-box"><div style="font-size:11px; color:#64748b; font-weight:700;">총 제작 비용</div><div style="font-size:18px; font-weight:800; color:' + costColor + ';">' + metrics.cost.toLocaleString() + ' P</div></div>' +
+          '<div class="stat-box"><div style="font-size:11px; color:#64748b; font-weight:700;">총 장치 무게</div><div style="font-size:18px; font-weight:800; color:' + weightColor + ';">' + metrics.weight + ' g</div></div>' +
+        '</div>' +
+        bars.map(function(b) {
+          return '<div>' +
+            '<div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;"><span>' + b.label + '</span><span>' + b.value + ' / 100점</span></div>' +
+            '<div class="bar-track"><div class="bar-fill" style="width:' + b.value + '%; background:' + b.color + ';"></div></div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+    }
+
+    function renderStep1() {
+      var left = document.getElementById('left-panel');
+      var center = document.getElementById('center-panel');
+      var right = document.getElementById('right-panel');
+
+      left.innerHTML =
+        '<span class="step-chip">STEP 1 · 임무 선택</span>' +
+        '<h2 class="sec-title">어떤 지역의 문제를 해결해 볼까요?</h2>' +
+        '<p class="body-text">앞선 수업에서 경험한 <strong>페이퍼퓨즈(Paperfuge)</strong>의 원리를 떠올려 보세요! 최고 스펙의 비싼 기계가 아니라, <strong>선택한 지역의 환경적 제약에 가장 알맞은 적정기술 원심분리기</strong>를 설계하는 것이 목표입니다.</p>' +
+        '<div class="info-box violet">' +
+          '<strong>💡 활동 안내 (약 15분)</strong><br/>' +
+          '1) 해결할 지역 임무 1가지를 선택합니다.<br/>' +
+          '2) 환경 조건에 맞춰 회전 방식·재료·고정 장치를 조합합니다.<br/>' +
+          '3) 시료 균형 확인 후 혈액 분리 실험을 진행합니다.<br/>' +
+          '4) 지역 적합성을 평가하고 적정기술 제안서를 PNG로 저장합니다.' +
+        '</div>';
+
+      center.innerHTML =
+        '<div class="panel-header">' +
+          '<h2 class="sec-title">🌍 해결할 지역 임무 카드 (1개 선택)</h2>' +
+          '<span style="font-size:12px; color:#94a3b8; font-weight:700;">카드를 클릭해 선택하세요</span>' +
+        '</div>' +
+        '<div style="display:flex; flex-direction:column; gap:12px;">' +
+          ['A', 'B', 'C'].map(function(key) {
+            var m = MISSIONS[key];
+            var selected = state.missionId === m.id;
+            return '<div onclick="selectMission(\'' + m.id + '\')" class="mission-card ' + (selected ? 'selected' : '') + '">' +
+              '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+                '<span class="badge-sky">' + m.badge + '</span>' +
+                (selected ? '<span style="font-size:12px; font-weight:800; color:#0284c7;">✓ 선택됨</span>' : '') +
+              '</div>' +
+              '<div style="font-size:16px; font-weight:800; color:#0f172a; margin-bottom:4px;">' + m.title + '</div>' +
+              '<p style="font-size:12.5px; color:#475569; margin:0; line-height:1.5;">' + m.summary + '</p>' +
+              '<div class="tag-list">' +
+                m.conditions.map(function(c) { return '<span class="tag-pill">• ' + c.title + '</span>'; }).join('') +
+              '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+
+      var sel = state.missionId ? MISSIONS[state.missionId] : null;
+      right.innerHTML = renderCharacters(
+        'happy',
+        sel ? '<strong>' + sel.title + '</strong> 임무를 골랐구나! 환경 조건을 꼼꼼히 살펴보고 혈액 분리에 꼭 맞는 장치를 만들어 보자!' : '안녕! 과학 연구 도우미 <strong>루미</strong>야. 이번에는 어떤 지역의 의료 현장을 도와줄까? 가운데 카드에서 임무를 선택해 줘!',
+        'happy',
+        sel ? '좋아! 이 지역에서는 특히 <strong>' + sel.conditions[0].title + '</strong> 조건이 중요해. 다음 단계에서 자세히 분석해 보자!' : '나는 장치 설계 도우미 <strong>모모</strong>야! 지역마다 필요한 무게, 비용, 방수 조건이 완전히 다르니까 잘 비교해 봐!'
+      ) + (sel ? (
+        '<div class="info-box emerald" style="display:flex; flex-direction:column; gap:8px;">' +
+          '<strong>선택한 임무 요약: ' + sel.title + '</strong>' +
+          '<span>' + sel.problem + '</span>' +
+          '<button type="button" onclick="goToStep(2)" class="btn btn-mint w-full">이 임무 선택하기 →</button>' +
+        '</div>'
+      ) : '');
+    }
+
+    function renderStep2() {
+      var m = MISSIONS[state.missionId];
+      var left = document.getElementById('left-panel');
+      var center = document.getElementById('center-panel');
+      var right = document.getElementById('right-panel');
+
+      left.innerHTML =
+        '<span class="step-chip" style="background:#d1fae5; color:#047857;">STEP 2 · 환경 분석</span>' +
+        '<h2 class="sec-title">' + m.title + '</h2>' +
+        '<div class="info-box rose"><strong>⚠️ 현장에서 발생하는 문제</strong><br/>' + m.problem + '</div>' +
+        '<div class="info-box sky"><strong>🔬 혈액 원심분리가 필요한 이유</strong><br/>혈액을 밀도 차이에 따라 <strong>혈장</strong>과 <strong>혈구(적혈구·백혈구·혈소판)</strong>로 분리해야 기초 혈액 검사와 시료 보관이 가능합니다.</div>';
+
+      center.innerHTML =
+        '<div class="panel-header"><h2 class="sec-title">🏞️ 지역 현장 환경 및 필수 설계 조건</h2><span class="badge-sky">' + m.badge + '</span></div>' +
+        renderMissionIllustration(m.id) +
+        '<div style="display:flex; flex-direction:column; gap:10px;">' +
+          '<div style="font-size:12px; font-weight:800; color:#64748b;">설계 시 반드시 고려해야 할 조건과 이유</div>' +
+          m.conditions.map(function(c, idx) {
+            return '<div class="info-box" style="display:flex; gap:10px; align-items:flex-start;">' +
+              '<div style="width:24px; height:24px; border-radius:50%; background:#3b82f6; color:#fff; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;">' + (idx + 1) + '</div>' +
+              '<div><div style="font-size:14px; font-weight:800; color:#1e293b;">' + c.title + '</div><div style="font-size:12.5px; color:#475569; margin-top:2px;">' + c.desc + '</div></div>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+
+      var lumiMsg = m.id === 'A'
+        ? '이 지역은 전기가 부족하고 예산이 제한적이야. 전기 없이 사람 힘으로 돌리면서도 <strong>1,000 P 이하</strong>로 만드는 방법을 찾아보자!'
+        : m.id === 'B'
+        ? '의료진이 산길을 걸어서 이동해야 해! 가방에 넣어도 부담 없도록 <strong>50g 이하</strong>로 가볍고 튼튼하게 설계해야 해!'
+        : '고온 다습한 곳에서는 일반 종이가 금방 눅눅해져 휘어져 버려. <strong>물과 습기에 강하고 세척할 수 있는 재료</strong>가 필수야!';
+
+      right.innerHTML =
+        renderCharacters('think', lumiMsg, 'happy', '조건을 잘 확인했지? 이제 3단계로 넘어가서 <strong>회전 방식, 원판 재료, 시료 고정 장치</strong>를 직접 조합해 보자!') +
+        '<div class="info-box amber"><strong>🎯 설계 팁</strong><br/>모든 수치가 100점인 재료는 없어요. 우리 지역의 핵심 조건을 가장 잘 만족하는 조합을 찾아보세요!</div>';
+    }
+
+    function renderStep3() {
+      var m = MISSIONS[state.missionId];
+      var d = state.design;
+      var metrics = calculateMetrics(d);
+      var left = document.getElementById('left-panel');
+      var center = document.getElementById('center-panel');
+      var right = document.getElementById('right-panel');
+
+      var detailHTML = '';
+      if (d.drive === 'pull') {
+        detailHTML =
+          '<div><div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;"><span>줄 길이</span><span style="color:#0284c7;">' + d.cordLength + ' cm</span></div>' +
+          '<input type="range" min="20" max="50" step="5" value="' + d.cordLength + '" oninput="updateDesign(\'cordLength\', Number(this.value))"/></div>' +
+          '<div><div style="font-size:12px; font-weight:700; margin-bottom:4px;">줄 재질</div><div class="grid-3">' +
+          [{ id: 'cotton', name: '면실 (20P)' }, { id: 'nylon', name: '나일론 (50P)' }, { id: 'kevlar', name: '케블라 (130P)' }].map(function(it) {
+            return '<button type="button" onclick="updateDesign(\'cordMaterial\', \'' + it.id + '\')" class="mini-btn ' + (d.cordMaterial === it.id ? 'active' : '') + '">' + it.name + '</button>';
+          }).join('') + '</div></div>';
+      } else if (d.drive === 'crank') {
+        detailHTML =
+          '<div><div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;"><span>손잡이 길이</span><span style="color:#0284c7;">' + d.handleLength + ' cm</span></div>' +
+          '<input type="range" min="6" max="14" step="1" value="' + d.handleLength + '" oninput="updateDesign(\'handleLength\', Number(this.value))"/></div>' +
+          '<div><div style="font-size:12px; font-weight:700; margin-bottom:4px;">손잡이 재질</div><div class="grid-3">' +
+          [{ id: 'wood', name: '나무 (40P)' }, { id: 'plastic', name: '플라스틱 (70P)' }, { id: 'metal', name: '금속 (140P)' }].map(function(it) {
+            return '<button type="button" onclick="updateDesign(\'handleMaterial\', \'' + it.id + '\')" class="mini-btn ' + (d.handleMaterial === it.id ? 'active' : '') + '">' + it.name + '</button>';
+          }).join('') + '</div></div>';
+      } else if (d.drive === 'pedal') {
+        detailHTML =
+          '<div><div style="font-size:12px; font-weight:700; margin-bottom:4px;">발판 재질</div><div class="grid-3">' +
+          [{ id: 'wood', name: '나무 (60P)' }, { id: 'plastic', name: '플라스틱 (110P)' }, { id: 'metal', name: '금속 (190P)' }].map(function(it) {
+            return '<button type="button" onclick="updateDesign(\'pedalMaterial\', \'' + it.id + '\')" class="mini-btn ' + (d.pedalMaterial === it.id ? 'active' : '') + '">' + it.name + '</button>';
+          }).join('') + '</div></div>' +
+          '<div><div style="font-size:12px; font-weight:700; margin-bottom:4px;">연결 구조</div><div class="grid-3">' +
+          [{ id: 'rope', name: '끈 연결' }, { id: 'belt', name: '고무 벨트' }, { id: 'gear', name: '기어 풀리' }].map(function(it) {
+            return '<button type="button" onclick="updateDesign(\'linkageType\', \'' + it.id + '\')" class="mini-btn ' + (d.linkageType === it.id ? 'active' : '') + '">' + it.name + '</button>';
+          }).join('') + '</div></div>' +
+          '<div><div style="font-size:12px; font-weight:700; margin-bottom:4px;">구동부 지지 안정성</div><div class="grid-2">' +
+          [{ id: 'standard', name: '경량 프레임' }, { id: 'reinforced', name: '보강 프레임' }].map(function(it) {
+            return '<button type="button" onclick="updateDesign(\'frameStability\', \'' + it.id + '\')" class="mini-btn ' + (d.frameStability === it.id ? 'active' : '') + '">' + it.name + '</button>';
+          }).join('') + '</div></div>';
+      }
+
+      left.innerHTML =
+        '<div class="panel-header"><span class="step-chip" style="background:#ede9fe; color:#6d28d9;">STEP 3 · 설계 요소 조합</span><span style="font-size:12px; font-weight:700; color:#64748b;">' + m.shortName + ' 임무</span></div>' +
+
+        '<!-- 선택한 지역 환경 특성 요약 카드 -->' +
+        '<div class="info-box sky" style="padding:11px 13px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">' +
+            '<strong style="font-size:12.5px; color:#0369a1;">🌍 선택한 환경 특성: ' + m.title + '</strong>' +
+            '<span class="badge-sky" style="font-size:11px;">' + m.badge.split(' · ')[1] + '</span>' +
+          '</div>' +
+          '<div style="font-size:12px; color:#334155; line-height:1.5;">' + m.summary + '</div>' +
+          '<div class="tag-list">' +
+            m.conditions.map(function(c) {
+              return '<span class="tag-pill" style="background:#fff; border:1px solid #bae6fd; color:#0369a1;">✓ ' + c.title + '</span>';
+            }).join('') +
+          '</div>' +
+        '</div>' +
+
+        '<div><div style="font-size:13px; font-weight:800; margin-bottom:6px;">① 회전 방식 선택</div>' +
+        '<div class="grid-3">' +
+          ['pull', 'crank', 'pedal'].map(function(k) {
+            var dt = DRIVE_TYPES[k];
+            return '<button type="button" onclick="updateDesign(\'drive\', \'' + dt.id + '\')" class="opt-btn ' + (d.drive === dt.id ? 'selected-sky' : '') + '">' +
+              '<div style="font-size:12px; font-weight:800; color:#1e293b;">' + dt.name + '</div>' +
+              '<div style="font-size:11px; color:#64748b; margin-top:2px;">' + dt.baseCost + 'P · ' + dt.baseWeight + 'g</div>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="info-box" style="margin-top:6px; padding:8px 10px; font-size:11.5px;"><strong>' + DRIVE_TYPES[d.drive].name + ':</strong> ' + DRIVE_TYPES[d.drive].desc + '</div></div>' +
+
+        '<div><div style="font-size:13px; font-weight:800; margin-bottom:6px;">② 원판 및 본체 재료 (성능 비교)</div>' +
+        '<div class="grid-1">' +
+          ['cardboard', 'wax', 'plastic', 'aluminum'].map(function(k) {
+            var mat = MATERIALS[k];
+            return '<button type="button" onclick="updateDesign(\'material\', \'' + mat.id + '\')" class="opt-btn ' + (d.material === mat.id ? 'selected-mint' : '') + '">' +
+              '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+                '<div style="display:flex; align-items:center; gap:6px;"><span style="width:12px; height:12px; border-radius:50%; background:' + mat.color + '; border:1px solid #64748b; display:inline-block;"></span><strong style="font-size:12.5px;">' + mat.name + '</strong></div>' +
+                '<span style="font-size:11.5px; font-weight:700; color:#475569;">' + mat.cost + 'P · ' + mat.weight + 'g</span>' +
+              '</div>' +
+              '<div style="font-size:11px; color:#64748b; margin-top:3px;">내구성 ' + mat.durability + ' · 내습성 ' + mat.moisture + ' · ' + (mat.waterproof ? '방수 가능' : '습기 취약') + '</div>' +
+            '</button>';
+          }).join('') +
+        '</div></div>' +
+
+        '<div><div style="font-size:13px; font-weight:800; margin-bottom:6px;">③ 시료 고정 장치 (안전 필수)</div>' +
+        '<div class="grid-2">' +
+          ['basic', 'reinforced'].map(function(k) {
+            var h = HOLDERS[k];
+            return '<button type="button" onclick="updateDesign(\'holder\', \'' + h.id + '\')" class="opt-btn ' + (d.holder === h.id ? 'selected-amber' : '') + '">' +
+              '<div style="font-size:12px; font-weight:800;">' + h.name + '</div>' +
+              '<div style="font-size:11px; color:#64748b; margin-top:2px;">' + h.cost + 'P · 안정성 ' + h.stability + '점</div>' +
+            '</button>';
+          }).join('') +
+        '</div></div>' +
+
+        '<div class="info-box" style="display:flex; flex-direction:column; gap:10px;">' +
+          '<div style="font-size:13px; font-weight:800;">④ 공통 및 구동부 세부 설계</div>' +
+          '<div class="grid-2">' +
+            '<div><div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;"><span>원판 반지름</span><span style="color:#0284c7;">' + d.radius + ' cm</span></div>' +
+            '<input type="range" min="5" max="15" step="1" value="' + d.radius + '" oninput="updateDesign(\'radius\', Number(this.value))"/></div>' +
+            '<div><div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;"><span>작동 시간</span><span style="color:#0284c7;">' + d.duration + ' 분</span></div>' +
+            '<input type="range" min="1" max="5" step="1" value="' + d.duration + '" oninput="updateDesign(\'duration\', Number(this.value))"/></div>' +
+          '</div>' +
+          detailHTML +
+        '</div>';
+
+      var warnings = [];
+      if (metrics.stability < 60) warnings.push('시료 고정 안정성이 60점 미만입니다! 반지름을 줄이거나 보강형 안전 홀더를 선택해야 안전하게 작동할 수 있습니다.');
+      if (m.id === 'C' && !metrics.waterproof) warnings.push('열대 지역 임무 경고: 일반 골판지는 습기에 젖어 변형됩니다. 방수 가능한 재질을 선택해 주세요.');
+      if (m.id === 'A' && metrics.cost > 1000) warnings.push('농촌 지역 목표 비용(1,000 P 이하)을 ' + (metrics.cost - 1000) + ' P 초과했습니다.');
+      if (m.id === 'B' && metrics.weight > 50) warnings.push('이동 진료소 목표 무게(50g 이하)를 ' + (metrics.weight - 50).toFixed(1) + 'g 초과했습니다.');
+
+      center.innerHTML =
+        '<div class="panel-header"><h2 class="sec-title">🛠️ 실시간 간이 원심분리기 미리보기</h2><span class="badge-sky">부품 변경 즉시 반영</span></div>' +
+        renderCentrifugeSVG(d, { isRunning: false, showTubes: true, isBalanced: true }) +
+        (warnings.length > 0
+          ? '<div class="info-box amber">' + warnings.map(function(w) { return '<div><strong>⚠️ ' + w + '</strong></div>'; }).join('') + '</div>'
+          : '<div class="info-box emerald"><strong>✅ 현재 설계가 안전 기준과 ' + m.title + '의 주요 조건을 잘 만족하고 있습니다!</strong></div>');
+
+      var momoFeedback = (d.holder === 'basic' && d.radius >= 12)
+        ? '원판이 큰데 기본형 고정 장치를 쓰면 회전 중 튜브가 흔들릴 수 있어! <strong>보강형 안전 홀더</strong>로 바꾸는 건 어때?'
+        : MATERIALS[d.material].name + '과 ' + DRIVE_TYPES[d.drive].name + '을 조합했구나! 오른쪽 성능 막대그래프를 보면서 우리 지역 조건과 맞는지 확인해 봐.';
+
+      right.innerHTML =
+        renderCharacters('happy', '부품을 바꿀 때마다 원판의 질감, 크기, 구동 방식이 실시간으로 바뀌어! 반대편에 <strong>균형용 튜브</strong> 자리도 미리 설계되어 있어.', metrics.stability < 60 ? 'alert' : 'happy', momoFeedback) +
+        renderPerformancePanel(metrics, m.id);
+    }
+
+    function renderStep4() {
+      var d = state.design;
+      var exp = state.experiment;
+      var metrics = calculateMetrics(d);
+      var isBalanced = Math.abs(exp.sampleMass - exp.balanceMass) < 0.05;
+      exp.isBalanced = isBalanced;
+
+      var left = document.getElementById('left-panel');
+      var center = document.getElementById('center-panel');
+      var right = document.getElementById('right-panel');
+
+      left.innerHTML =
+        '<span class="step-chip" style="background:#ffe4e6; color:#be123c;">STEP 4 · 안전 확인 및 실험</span>' +
+        '<h2 class="sec-title">원심분리 전 안전 및 질량 균형 확인</h2>' +
+        '<div class="info-box ' + (metrics.stability >= 60 ? 'emerald' : 'rose') + '">' +
+          '<strong>' + (metrics.stability >= 60 ? '✅ 1단계 안전 점검 통과' : '🚫 시료 고정 안정성 부족') + '</strong><br/>' +
+          '현재 시료 고정 안정성: <strong>' + metrics.stability + '점</strong> ' +
+          (metrics.stability < 60 ? '(60점 이상이어야 작동 가능. 3단계에서 보강형 홀더를 선택하세요.)' : '(시료 이탈 방지 기준 충족)') +
+        '</div>' +
+        '<div class="info-box sky" style="display:flex; flex-direction:column; gap:10px;">' +
+          '<strong>⚖️ 2단계 대칭 질량 균형 맞추기 (필수)</strong>' +
+          '<span>회전축을 기준으로 <strong>시료 튜브</strong>와 정반대편 <strong>균형용 튜브(물 모형액)</strong>의 질량이 정확히 같아야 진동과 파손을 막을 수 있습니다.</span>' +
+          '<div class="stat-grid-2" style="text-align:center;">' +
+            '<div class="stat-box"><div style="font-size:11px; color:#e11d48; font-weight:700;">혈액 모형 시료 튜브</div><div style="font-size:16px; font-weight:800;">' + exp.sampleMass.toFixed(1) + ' g</div></div>' +
+            '<div class="stat-box"><div style="font-size:11px; color:#0284c7; font-weight:700;">균형용 튜브 (대칭)</div><div style="font-size:16px; font-weight:800; color:' + (isBalanced ? '#059669' : '#d97706') + ';">' + exp.balanceMass.toFixed(1) + ' g</div></div>' +
+          '</div>' +
+          '<div><div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;"><span>균형용 튜브 질량 조절</span><span>' + exp.balanceMass.toFixed(1) + ' g / 목표 5.0 g</span></div>' +
+          '<input type="range" min="1.0" max="8.0" step="0.5" value="' + exp.balanceMass + '" ' + (exp.isRunning ? 'disabled' : '') + ' oninput="setBalanceMass(Number(this.value))"/></div>' +
+          '<div style="padding:8px; border-radius:10px; font-size:12px; font-weight:800; text-align:center; background:' + (isBalanced ? '#10b981' : '#fef3c7') + '; color:' + (isBalanced ? '#fff' : '#92400e') + ';">' +
+            (isBalanced ? '✓ 질량 균형 확인 완료! 이제 작동할 수 있습니다.' : '⚠️ 두 튜브의 질량이 다릅니다! 5.0g으로 맞춰 주세요.') +
+          '</div>' +
+        '</div>' +
+        '<button type="button" onclick="startCentrifugeExperiment()" ' + ((!isBalanced || metrics.stability < 60 || exp.isRunning) ? 'disabled' : '') + ' class="btn btn-grad w-full" style="padding:14px;">' +
+          (exp.isRunning ? '🔄 원심분리 작동 중... (' + exp.progress + '%)' : exp.completed ? '🔄 다시 원심분리 작동하기' : '▶️ 원심분리 시작') +
+        '</button>';
+
+      var layerInfo = BLOOD_LAYERS[exp.selectedLayer || 'plasma'];
+      var resultHTML = '';
+      if (exp.isRunning) {
+        resultHTML = '<div class="info-box sky">' +
+          '<div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; margin-bottom:6px;"><span>' + DRIVE_TYPES[d.drive].name + '으로 회전 중...</span><span>' + exp.progress + '%</span></div>' +
+          '<div class="bar-track" style="height:12px;"><div class="bar-fill" style="width:' + exp.progress + '%; background:#0ea5e9;"></div></div>' +
+        '</div>';
+      } else if (exp.completed) {
+        resultHTML = '<div class="info-box" style="background:linear-gradient(135deg,#fff1f2,#fffbeb,#f0f9ff); display:flex; flex-direction:column; gap:10px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:12px; font-weight:800; color:#047857; background:#d1fae5; padding:3px 10px; border-radius:999px;">✨ 교육용 혈액 분리 결과 (각 층을 클릭하세요!)</span><span style="font-size:11px; color:#94a3b8;">교육용 단순화 모델</span></div>' +
+          '<div style="display:grid; grid-template-columns:110px 1fr; gap:14px; align-items:center;">' +
+            '<div style="display:flex; flex-direction:column; align-items:center;">' +
+              '<div style="width:62px; height:164px; border-radius:6px 6px 26px 26px; border:3px solid #64748b; background:#fff; overflow:hidden; display:flex; flex-direction:column;">' +
+                '<button type="button" onclick="selectBloodLayer(\'plasma\')" style="width:100%; height:54%; background:#fde047; border:none; border-bottom:1px solid #f59e0b; font-size:11px; font-weight:800; color:#78350f; cursor:pointer;">혈장</button>' +
+                '<button type="button" onclick="selectBloodLayer(\'buffy\')" style="width:100%; height:10%; background:#f8fafc; border:none; border-bottom:1px solid #cbd5e1; font-size:9px; font-weight:800; color:#334155; cursor:pointer;">백혈구·혈소판</button>' +
+                '<button type="button" onclick="selectBloodLayer(\'rbc\')" style="width:100%; height:36%; background:#dc2626; border:none; font-size:11px; font-weight:800; color:#fff; cursor:pointer;">적혈구</button>' +
+              '</div>' +
+              '<span style="font-size:11px; font-weight:700; color:#64748b; margin-top:4px;">시료 튜브 단면</span>' +
+            '</div>' +
+            '<div style="background:#fff; padding:12px; border-radius:14px; border:1px solid #e2e8f0; display:flex; flex-direction:column; gap:6px;">' +
+              '<div style="display:flex; justify-content:space-between; align-items:center;"><strong style="font-size:13.5px;">' + layerInfo.name + '</strong><span class="tag-pill">비중 ' + layerInfo.ratio + '</span></div>' +
+              '<p style="font-size:12px; color:#475569; margin:0; line-height:1.5;">' + layerInfo.desc + '</p>' +
+              '<div class="grid-3" style="margin-top:4px;">' +
+                '<button type="button" onclick="selectBloodLayer(\'plasma\')" class="mini-btn ' + (exp.selectedLayer === 'plasma' ? 'active' : '') + '">상층: 혈장</button>' +
+                '<button type="button" onclick="selectBloodLayer(\'buffy\')" class="mini-btn ' + (exp.selectedLayer === 'buffy' ? 'active' : '') + '">중간: Buffy coat</button>' +
+                '<button type="button" onclick="selectBloodLayer(\'rbc\')" class="mini-btn ' + (exp.selectedLayer === 'rbc' ? 'active' : '') + '">하층: 적혈구</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      center.innerHTML =
+        '<div class="panel-header"><h2 class="sec-title">🧪 원심분리 작동 및 혈액 분리 시각화</h2><span style="font-size:12px; color:#64748b; font-weight:700;">작동 시간: ' + d.duration + '분</span></div>' +
+        renderCentrifugeSVG(d, { isRunning: exp.isRunning, showTubes: true, isBalanced: isBalanced, separated: exp.completed }) +
+        resultHTML;
+
+      var lumiMsg = !isBalanced
+        ? '잠깐! 원심분리기를 작동하기 전에 반대편 <strong>균형용 튜브의 무게</strong>를 시료 튜브(5.0g)와 똑같이 맞춰야 해!'
+        : exp.completed
+        ? '성공! 밀도 차이에 의해 혈액이 <strong>혈장 · 백혈구 및 혈소판층 · 적혈구</strong>의 세 층으로 나뉘었어! 각 층을 눌러 확인해 봐.'
+        : '질량 균형이 완벽해! 이제 <strong>원심분리 시작</strong> 버튼을 눌러 혈액 모형 시료가 어떻게 분리되는지 관찰해 보자!';
+
+      var momoMsg = !isBalanced
+        ? '한쪽만 무거우면 회전축이 심하게 흔들려서 장치가 부서지거나 시료가 튈 수 있어. 슬라이더로 균형을 맞춰 줘!'
+        : exp.completed
+        ? '장치도 안정적으로 회전했어! 다음 단계에서 우리 지역 환경과 얼마나 잘 맞는지 지역 적합성을 평가해 보자.'
+        : DRIVE_TYPES[d.drive].name + ' 구동 준비 완료! 작동 중 움직임도 함께 관찰해 봐.';
+
+      right.innerHTML =
+        renderCharacters(!isBalanced ? 'surprised' : 'happy', lumiMsg, !isBalanced ? 'alert' : 'happy', momoMsg) +
+        '<div class="info-box" style="font-size:11.5px; color:#64748b;"><strong>📌 과학적 유의사항</strong><br/>• 본 혈액 분리 결과는 고등학교 생명과학 학습을 위해 단순화한 <strong>교육용 모델</strong>입니다.<br/>• 실제 임상 진단을 대체하지 않으며, 시료 상태와 실험 조건에 따라 실제 분리 정도는 달라질 수 있습니다.</div>';
+    }
+
+    // 5단계: 설계 결과 분석 및 지역 적합성 평가
+    function renderStep5() {
+      var m = MISSIONS[state.missionId];
+      var currentMetrics = calculateMetrics(state.design);
+      var fit = evaluateMissionFit(m.id, currentMetrics, state.design);
+      var initialSnap = state.initialDesignSnapshot || state.design;
+      var initialMetrics = calculateMetrics(initialSnap);
+
+      var left = document.getElementById('left-panel');
+      var center = document.getElementById('center-panel');
+      var right = document.getElementById('right-panel');
+
+      left.innerHTML =
+        '<span class="step-chip" style="background:#e0e7ff; color:#4338ca;">STEP 5 · 설계 결과 분석 및 지역 적합성 평가</span>' +
+        '<h2 class="sec-title">' + m.title + ' 지역 적합성 평가</h2>' +
+        '<div class="info-box sky" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
+          '<div><div style="font-size:11.5px; color:#64748b; font-weight:700;">환경 부합도 참고 지수</div><div style="font-size:22px; font-weight:800; color:#4338ca;">' + fit.score + '점 <span style="font-size:12px; color:#64748b;">/ 100점</span></div></div>' +
+          '<button type="button" onclick="goToStep(3)" class="btn btn-outline" style="font-size:12px; padding:8px 12px;">🔧 설계 수정하러 가기</button>' +
+        '</div>' +
+        '<div class="info-box violet" style="font-size:12px;"><strong>🌍 지역 환경 관점 평가 기준</strong><br/>' + fit.contextNote + '</div>' +
+        '<div style="display:flex; flex-direction:column; gap:8px;">' +
+          fit.checks.map(function(chk) {
+            var boxCls = chk.status === '충족' ? 'emerald' : (chk.status === '개선 필요' ? 'amber' : 'rose');
+            return '<div class="info-box ' + boxCls + '">' +
+              '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-weight:800;">' +
+                '<span>' + chk.label + '</span>' +
+                '<span style="display:flex; align-items:center; gap:6px;"><span>' + chk.value + '</span>' + getStatusBadgeHTML(chk.status) + '</span>' +
+              '</div>' +
+              (chk.status !== '충족' ? '<div style="font-size:11.5px; margin-top:5px;">💡 ' + chk.tip + '</div>' : '') +
+            '</div>';
+          }).join('') +
+        '</div>';
+
+      var changes = [];
+      if (initialSnap.drive !== state.design.drive) changes.push('회전 방식: ' + DRIVE_TYPES[initialSnap.drive].name + ' → ' + DRIVE_TYPES[state.design.drive].name);
+      if (initialSnap.material !== state.design.material) changes.push('원판 재료: ' + MATERIALS[initialSnap.material].name + ' → ' + MATERIALS[state.design.material].name);
+      if (initialSnap.holder !== state.design.holder) changes.push('고정 장치: ' + HOLDERS[initialSnap.holder].name + ' → ' + HOLDERS[state.design.holder].name);
+      if (initialSnap.radius !== state.design.radius) changes.push('원판 반지름: ' + initialSnap.radius + 'cm → ' + state.design.radius + 'cm');
+
+      center.innerHTML =
+        '<div class="panel-header"><h2 class="sec-title">🔄 최초 설계 vs 수정 설계 비교</h2><span style="font-size:12px; color:#94a3b8; font-weight:700;">수정 전후 결과 비교</span></div>' +
+        '<div class="grid-2">' +
+          '<div class="info-box" style="display:flex; flex-direction:column; gap:8px;">' +
+            '<div style="font-size:12px; font-weight:800; text-align:center;">최초 설계 (1차 실험 기준)</div>' +
+            renderCentrifugeSVG(initialSnap, { compact: true, showTubes: true, isBalanced: true }) +
+            '<div style="background:#fff; padding:8px; border-radius:10px; font-size:12px;">' +
+              '<div>• 방식: <strong>' + DRIVE_TYPES[initialSnap.drive].name + '</strong></div>' +
+              '<div>• 재료: <strong>' + MATERIALS[initialSnap.material].name + '</strong></div>' +
+              '<div>• 비용/무게: <strong>' + initialMetrics.cost + ' P / ' + initialMetrics.weight + 'g</strong></div>' +
+              '<div>• 내구/내습: <strong>' + initialMetrics.durability + '점 / ' + initialMetrics.moisture + '점</strong></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="info-box sky" style="border:2px solid #7dd3fc; display:flex; flex-direction:column; gap:8px;">' +
+            '<div style="font-size:12px; font-weight:800; color:#0369a1; text-align:center;">현재(수정) 설계</div>' +
+            renderCentrifugeSVG(state.design, { compact: true, showTubes: true, isBalanced: true }) +
+            '<div style="background:#fff; padding:8px; border-radius:10px; font-size:12px;">' +
+              '<div>• 방식: <strong>' + DRIVE_TYPES[state.design.drive].name + '</strong></div>' +
+              '<div>• 재료: <strong>' + MATERIALS[state.design.material].name + '</strong></div>' +
+              '<div>• 비용/무게: <strong>' + currentMetrics.cost + ' P / ' + currentMetrics.weight + 'g</strong></div>' +
+              '<div>• 내구/내습: <strong>' + currentMetrics.durability + '점 / ' + currentMetrics.moisture + '점</strong></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="info-box violet"><strong>📝 변경된 설계 요소 요약</strong><br/>' +
+          (changes.length > 0 ? changes.map(function(c) { return '• ' + c; }).join('<br/>') : '아직 최초 설계와 동일합니다. 부족한 항목이 있다면 <strong>설계 수정하러 가기</strong>를 눌러 보완해 보세요!') +
+        '</div>';
+
+      var nonMet = fit.checks.find(function(c) { return c.status !== '충족'; });
+      right.innerHTML =
+        renderCharacters(
+          'happy',
+          '점수보다 중요한 건 <strong>지역 환경 제약과의 부합성</strong>이야! 우리 지역의 조건을 충족했는지, 개선할 점이 있는지 살펴보자.',
+          nonMet ? 'think' : 'happy',
+          nonMet ? '<strong>' + nonMet.label + '</strong> 항목이 <strong>' + nonMet.status + '</strong> 상태야! 3단계에서 장치를 수정해 보겠어?' : '지역 환경 제약 조건을 잘 충족했어! 이제 6단계에서 적정기술 제안서를 작성해 보자!'
+        ) +
+        renderPerformancePanel(currentMetrics, m.id);
+    }
+
+    function getDetailSummaryText(d) {
+      if (!d) d = state.design;
+      if (d.drive === 'pull') {
+        var cName = { cotton: '면실', nylon: '나일론', kevlar: '케블라' }[d.cordMaterial] || '나일론';
+        return '줄 길이 ' + d.cordLength + 'cm, ' + cName + ' 줄';
+      }
+      if (d.drive === 'crank') {
+        var hName = { wood: '나무', plastic: '플라스틱', metal: '금속' }[d.handleMaterial] || '플라스틱';
+        return '손잡이 길이 ' + d.handleLength + 'cm, ' + hName + ' 재질';
+      }
+      var pName = { wood: '나무', plastic: '플라스틱', metal: '금속' }[d.pedalMaterial] || '나무';
+      var lName = { rope: '끈 연결', belt: '고무 벨트', gear: '기어 풀리' }[d.linkageType] || '고무 벨트';
+      return pName + ' 발판, ' + lName + ' 구조';
+    }
+
+    function getDetailFeatureHint(d) {
+      if (!d) d = state.design;
+      var sizeNote = d.radius >= 12
+        ? '큰 반지름(' + d.radius + 'cm)은 회전 반경이 넓지만 무게·비용이 늘고 안정성이 낮아질 수 있음'
+        : d.radius <= 7
+        ? '작은 반지름(' + d.radius + 'cm)은 가볍고 휴대가 매우 간편함'
+        : '중간 반지름(' + d.radius + 'cm)은 회전 효율과 휴대성의 균형이 좋음';
+
+      var subNote = '';
+      if (d.drive === 'pull') {
+        var cDesc = {
+          cotton: '면실은 저렴하나 마모에 약함',
+          nylon: '나일론 줄은 적당한 강도와 가성비를 지님',
+          kevlar: '케블라 줄은 인장 강도와 내구성이 매우 높음'
+        }[d.cordMaterial] || '';
+        subNote = '줄 길이 ' + d.cordLength + 'cm · ' + cDesc;
+      } else if (d.drive === 'crank') {
+        var hDesc = {
+          wood: '나무 손잡이는 저렴하나 습기에 약함',
+          plastic: '플라스틱 손잡이는 가볍고 방수에 유리함',
+          metal: '금속 손잡이는 튼튼하나 무게·비용이 증가함'
+        }[d.handleMaterial] || '';
+        subNote = '손잡이 ' + d.handleLength + 'cm · ' + hDesc;
+      } else {
+        subNote = getDetailSummaryText(d) + (d.frameStability === 'reinforced' ? ' (보강 프레임으로 흔들림 최소화)' : ' (경량 프레임으로 무게 절감)');
+      }
+      return sizeNote + ' / ' + subNote + ' / 작동 시간 ' + d.duration + '분';
+    }
+
+    // 6단계: 우리 모둠의 적정기술 제안서 작성
+    function renderStep6() {
+      var d = state.design;
+      var r = state.report;
+      var selDrive = DRIVE_TYPES[d.drive];
+      var selMat = MATERIALS[d.material];
+      var selHolder = HOLDERS[d.holder];
+
+      var left = document.getElementById('left-panel');
+      var center = document.getElementById('center-panel');
+      var right = document.getElementById('right-panel');
+
+      left.innerHTML =
+        '<span class="step-chip" style="background:#d1fae5; color:#047857;">STEP 6 · 우리 모둠의 적정기술 제안서 작성</span>' +
+        '<h2 class="sec-title">적정기술 제안 내용 직접 작성하기</h2>' +
+        '<p class="body-text">각 설계 요소의 <strong>주요 특징 요약</strong>을 참고하여, 선택한 지역의 환경 제약과 연결된 이유를 작성해 주세요.</p>' +
+        '<div style="display:flex; flex-direction:column; gap:10px;">' +
+          '<div class="grid-2">' +
+            '<div><label style="display:block; font-size:12px; font-weight:800; margin-bottom:4px;">모둠명 (필수)</label>' +
+            '<input type="text" class="form-input" value="' + escapeHtml(r.groupName) + '" oninput="updateReportField(\'groupName\', this.value)" placeholder="예: 생명과학 3모둠"/></div>' +
+            '<div><label style="display:block; font-size:12px; font-weight:800; margin-bottom:4px;">제안 기술명</label>' +
+            '<input type="text" class="form-input" value="' + escapeHtml(r.proposalTitle) + '" oninput="updateReportField(\'proposalTitle\', this.value)" placeholder="예: 열대 보건소용 방수 원심분리기"/></div>' +
+          '</div>' +
+
+          '<div class="info-box sky" style="padding:11px; display:flex; flex-direction:column; gap:10px;">' +
+            '<div style="font-size:12.5px; font-weight:800; color:#0369a1;">1. 설계 요소를 선택한 이유 (요소별 특징 참고)</div>' +
+
+            '<div>' +
+              '<label style="display:block; font-size:11.5px; font-weight:800; margin-bottom:3px;">• 구동 방식: ' + selDrive.name + '</label>' +
+              '<div class="feature-hint"><strong>특징:</strong> ' + selDrive.featureSummary + ' (기본 ' + selDrive.baseCost + 'P · ' + selDrive.baseWeight + 'g)</div>' +
+              '<textarea rows="2" class="form-textarea" oninput="updateReportField(\'reasonDrive\', this.value)" placeholder="이 구동 방식이 지역 환경에 적합한 이유를 적어 주세요.">' + escapeHtml(r.reasonDrive) + '</textarea>' +
+            '</div>' +
+
+            '<div>' +
+              '<label style="display:block; font-size:11.5px; font-weight:800; margin-bottom:3px;">• 원판 및 본체 재료: ' + selMat.name + '</label>' +
+              '<div class="feature-hint"><strong>특징:</strong> ' + selMat.featureSummary + '</div>' +
+              '<textarea rows="2" class="form-textarea" oninput="updateReportField(\'reasonMaterial\', this.value)" placeholder="예: 고온 다습한 지역에서도 반복 사용할 수 있도록 습기에 강한 재활용 플라스틱판을 선택했습니다.">' + escapeHtml(r.reasonMaterial) + '</textarea>' +
+            '</div>' +
+
+            '<div>' +
+              '<label style="display:block; font-size:11.5px; font-weight:800; margin-bottom:3px;">• 시료 고정 장치: ' + selHolder.name + '</label>' +
+              '<div class="feature-hint"><strong>특징:</strong> ' + selHolder.featureSummary + '</div>' +
+              '<textarea rows="2" class="form-textarea" oninput="updateReportField(\'reasonHolder\', this.value)" placeholder="시료 안전성과 지역 활용 맥락을 연결해 적어 주세요.">' + escapeHtml(r.reasonHolder) + '</textarea>' +
+            '</div>' +
+
+            '<div>' +
+              '<label style="display:block; font-size:11.5px; font-weight:800; margin-bottom:3px;">• 세부 설계 요소: 반지름 ' + d.radius + 'cm · ' + d.duration + '분 · ' + getDetailSummaryText(d) + '</label>' +
+              '<div class="feature-hint"><strong>특징:</strong> ' + getDetailFeatureHint(d) + '</div>' +
+              '<textarea rows="2" class="form-textarea" oninput="updateReportField(\'reasonDetails\', this.value)" placeholder="반지름·작동 시간·부품 세부 설정 이유를 적어 주세요.">' + escapeHtml(r.reasonDetails) + '</textarea>' +
+            '</div>' +
+          '</div>' +
+
+          '<div><label style="display:block; font-size:12px; font-weight:800; margin-bottom:2px;">2. 우리 장치의 장점 (필수)</label>' +
+          '<textarea rows="2" class="form-textarea" oninput="updateReportField(\'strengths\', this.value)" placeholder="지역 환경을 고려했을 때 우리 장치가 가지는 장점을 적어 주세요.">' + escapeHtml(r.strengths) + '</textarea></div>' +
+
+          '<div><label style="display:block; font-size:12px; font-weight:800; margin-bottom:2px;">3. 우리 장치의 한계점 및 보완할 점 (필수)</label>' +
+          '<textarea rows="2" class="form-textarea" oninput="updateReportField(\'limitations\', this.value)" placeholder="실제 지역 사용 시 예상되는 문제점과 보완 방안을 적어 주세요.">' + escapeHtml(r.limitations) + '</textarea></div>' +
+
+          '<div><label style="display:block; font-size:12px; font-weight:800; margin-bottom:2px;">4. 우리 기술이 해당 지역에 적합한 이유 (필수)</label>' +
+          '<textarea rows="2" class="form-textarea" oninput="updateReportField(\'suitabilityReason\', this.value)" placeholder="지역의 환경적·경제적 제약과 장치 설계 특징을 연결해 주세요.">' + escapeHtml(r.suitabilityReason) + '</textarea></div>' +
+
+          '<div><label style="display:block; font-size:12px; font-weight:800; margin-bottom:2px;">5. 최종 제안 (필수)</label>' +
+          '<textarea rows="3" class="form-textarea" oninput="updateReportField(\'finalProposal\', this.value)" placeholder="이 간이 원심분리기를 해당 지역에 도입해야 하는 이유를 설득력 있게 작성해 주세요.">' + escapeHtml(r.finalProposal) + '</textarea></div>' +
+        '</div>';
+
+      center.innerHTML =
+        '<div class="panel-header"><h2 class="sec-title">📄 적정기술 제안서 실시간 미리보기</h2><span class="badge-sky" style="background:#d1fae5; color:#047857;">자동 생성 + 직접 작성 반영</span></div>' +
+        renderProposalDocumentHTML();
+
+      var allReasonsDone = r.reasonDrive.trim() && r.reasonMaterial.trim() && r.reasonHolder.trim() && r.reasonDetails.trim();
+      right.innerHTML =
+        renderCharacters('happy', '각 입력 칸 위에 정리된 <strong>선택 요소의 특징(비용·무게·내습성·안정성)</strong>을 보면서, 우리 지역 문제와 어떻게 연결되는지 적어 봐!', 'happy', '3단계에서 장치를 수정해도 네가 직접 쓴 제안서 글은 지워지지 않고 그대로 유지되니까 안심해!') +
+        '<div class="info-box sky">' +
+          '<strong>📋 제안서 작성 체크리스트</strong><br/>' +
+          (r.groupName.trim() ? '✅' : '⬜') + ' 모둠명 입력<br/>' +
+          (allReasonsDone ? '✅' : '⬜') + ' 1. 설계 요소 선택 이유(4항목)<br/>' +
+          (r.strengths.trim() ? '✅' : '⬜') + ' 2. 우리 장치의 장점<br/>' +
+          (r.limitations.trim() ? '✅' : '⬜') + ' 3. 우리 장치의 한계점 및 보완할 점<br/>' +
+          (r.suitabilityReason.trim() ? '✅' : '⬜') + ' 4. 해당 지역에 적합한 이유<br/>' +
+          (r.finalProposal.trim() ? '✅' : '⬜') + ' 5. 최종 제안' +
+        '</div>';
+    }
+
+    // 7단계: 최종 적정기술 제안서 확인 및 제출
+    function renderStep7() {
+      var m = MISSIONS[state.missionId];
+      var left = document.getElementById('left-panel');
+      var center = document.getElementById('center-panel');
+      var right = document.getElementById('right-panel');
+
+      var safeGroup = (state.report.groupName || '모둠명').trim().replace(/\s+/g, '');
+      var fileName = safeGroup + '_' + m.shortName + '_적정기술제안서.png';
+
+      left.innerHTML =
+        '<span class="step-chip">STEP 7 · 최종 적정기술 제안서 확인 및 제출</span>' +
+        '<h2 class="sec-title">적정기술 제안서 완성!</h2>' +
+        '<p class="body-text">지역 환경 분석과 설계 검증을 바탕으로 작성한 최종 적정기술 제안서입니다. 고해상도 <strong>PNG 이미지</strong>로 저장해 제출하거나 발표에 활용해 보세요!</p>' +
+        '<div class="info-box"><div style="font-size:11px; color:#64748b; font-weight:700;">저장될 파일명</div><div style="font-size:13px; font-weight:800; margin-top:2px;">📁 ' + fileName + '</div></div>' +
+        '<button type="button" onclick="downloadProposalPNG()" class="btn btn-grad w-full" style="padding:14px;">🖼️ PNG 이미지로 저장하기</button>' +
+        '<div class="grid-2">' +
+          '<button type="button" onclick="goToStep(6)" class="btn btn-outline" style="font-size:12px;">✏️ 보고서 다시 수정하기</button>' +
+          '<button type="button" onclick="goToStep(5)" class="btn btn-outline" style="font-size:12px;">📊 설계 결과 확인하기</button>' +
+        '</div>';
+
+      center.innerHTML =
+        '<div class="panel-header"><h2 class="sec-title">🏆 최종 적정기술 제안서 미리보기</h2><span class="badge-sky">12개 항목 통합 구성</span></div>' +
+        renderProposalDocumentHTML();
+
+      right.innerHTML = renderCharacters('happy', '멋진 적정기술 제안서가 완성됐어! PNG 파일로 저장한 뒤 친구들과 우리 지역의 문제를 해결할 아이디어를 공유해 보자!', 'happy', '내용을 고치고 싶을 때는 <strong>보고서 다시 수정하기</strong>나 <strong>설계 결과 확인하기</strong> 버튼으로 언제든 이동할 수 있어!');
+    }
+
+    function renderProposalDocumentHTML() {
+      var m = MISSIONS[state.missionId];
+      var d = state.design;
+      var metrics = calculateMetrics(d);
+      var fit = evaluateMissionFit(m.id, metrics, d);
+      var r = state.report;
+      var initialSnap = state.initialDesignSnapshot || d;
+      var initialMetrics = calculateMetrics(initialSnap);
+      var isModified = JSON.stringify(initialSnap) !== JSON.stringify(d);
+
+      var fitSummaryText = fit.checks.map(function(c) { return c.label.split(' (')[0] + ': ' + c.value + ' [' + c.status + ']'; }).join(' · ');
+
+      return '<div style="border:2px solid #bae6fd; border-radius:18px; background:#fff; padding:18px; display:flex; flex-direction:column; gap:12px;">' +
+        '<div style="border-radius:14px; background:linear-gradient(90deg,#f0f9ff,#ecfdf5,#f5f3ff); padding:14px; border:1px solid #e0f2fe; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+          '<div><div style="font-size:11px; font-weight:800; color:#0369a1;">고등학교 2학년 생명과학 · 세포와 물질대사 적정기술 제안서</div>' +
+          '<div style="font-size:17px; font-weight:800; color:#0f172a; margin-top:2px;">1. 모둠명 및 제안 기술명: ' + escapeHtml(r.proposalTitle || '상황 맞춤형 간이 혈액 원심분리기') + '</div></div>' +
+          '<div style="text-align:right;"><span style="display:inline-block; padding:4px 12px; border-radius:999px; background:#fff; border:1px solid #bae6fd; font-size:12px; font-weight:800;">모둠: ' + escapeHtml(r.groupName || '미입력') + '</span>' +
+          '<div style="font-size:11px; font-weight:700; color:#047857; margin-top:4px;">2. 선택 지역: ' + m.title + '</div></div>' +
+        '</div>' +
+
+        '<div style="display:grid; grid-template-columns:1fr 1.35fr; gap:12px; align-items:center;">' +
+          '<div><div style="font-size:11px; font-weight:800; color:#64748b; margin-bottom:4px;">4. 간이 원심분리기 설계 이미지</div>' +
+          renderCentrifugeSVG(d, { compact: true, showTubes: true, isBalanced: true, separated: true }) + '</div>' +
+          '<div style="display:flex; flex-direction:column; gap:8px; font-size:12px;">' +
+            '<div class="info-box" style="padding:10px;"><strong>2. 선택한 지역 및 환경적 제약</strong><div style="margin-top:3px; color:#475569;">' + m.summary + '</div></div>' +
+            '<div class="info-box rose" style="padding:10px;"><strong>3. 해결하고자 하는 지역 문제</strong><div style="margin-top:3px; color:#334155;">' + m.problem + '</div></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="info-box sky" style="padding:10px; font-size:12px;">' +
+          '<strong>5. 설계 요소 및 각 요소를 선택한 이유</strong>' +
+          '<div style="margin-top:6px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
+            '<div style="background:#fff; padding:8px; border-radius:10px; border:1px solid #bae6fd;"><div>• 구동 방식: <strong>' + DRIVE_TYPES[d.drive].name + '</strong></div><div style="color:#334155; margin-top:2px; white-space:pre-wrap;">' + escapeHtml(r.reasonDrive || '(선택 이유 미입력)') + '</div></div>' +
+            '<div style="background:#fff; padding:8px; border-radius:10px; border:1px solid #bae6fd;"><div>• 원판/본체 재료: <strong>' + MATERIALS[d.material].name + '</strong></div><div style="color:#334155; margin-top:2px; white-space:pre-wrap;">' + escapeHtml(r.reasonMaterial || '(선택 이유 미입력)') + '</div></div>' +
+            '<div style="background:#fff; padding:8px; border-radius:10px; border:1px solid #bae6fd;"><div>• 시료 고정 장치: <strong>' + HOLDERS[d.holder].name + '</strong></div><div style="color:#334155; margin-top:2px; white-space:pre-wrap;">' + escapeHtml(r.reasonHolder || '(선택 이유 미입력)') + '</div></div>' +
+            '<div style="background:#fff; padding:8px; border-radius:10px; border:1px solid #bae6fd;"><div>• 세부 설계: <strong>반지름 ' + d.radius + 'cm · ' + d.duration + '분 · ' + getDetailSummaryText(d) + '</strong></div><div style="color:#334155; margin-top:2px; white-space:pre-wrap;">' + escapeHtml(r.reasonDetails || '(선택 이유 미입력)') + '</div></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="grid-2" style="font-size:12px;">' +
+          '<div class="info-box" style="padding:10px;">' +
+            '<strong>6. 제작 비용 및 성능 평가 결과</strong>' +
+            '<div class="grid-3" style="margin-top:6px; text-align:center;">' +
+              '<div class="stat-box" style="padding:6px;"><div style="font-size:10px; color:#64748b;">제작 비용</div><strong>' + metrics.cost + ' P</strong></div>' +
+              '<div class="stat-box" style="padding:6px;"><div style="font-size:10px; color:#64748b;">총 무게</div><strong>' + metrics.weight + ' g</strong></div>' +
+              '<div class="stat-box" style="padding:6px;"><div style="font-size:10px; color:#64748b;">고정 안정성</div><strong style="color:#047857;">' + metrics.stability + '점</strong></div>' +
+              '<div class="stat-box" style="padding:6px;"><div style="font-size:10px; color:#64748b;">내구성</div><strong>' + metrics.durability + '점</strong></div>' +
+              '<div class="stat-box" style="padding:6px;"><div style="font-size:10px; color:#64748b;">내습성</div><strong>' + metrics.moisture + '점</strong></div>' +
+              '<div class="stat-box" style="padding:6px;"><div style="font-size:10px; color:#64748b;">사용 편의성</div><strong>' + metrics.ease + '점</strong></div>' +
+            '</div>' +
+            '<div style="font-size:11px; color:#475569; margin-top:6px;">• 휴대성: <strong>' + metrics.portability + '점</strong> | ' + (isModified ? '최초(' + initialMetrics.cost + 'P, ' + initialMetrics.weight + 'g) → 수정(' + metrics.cost + 'P, ' + metrics.weight + 'g)' : '최초 설계 유지') + '</div>' +
+          '</div>' +
+          '<div class="info-box" style="padding:10px; display:flex; flex-direction:column; gap:6px;">' +
+            '<div><strong>7. 혈액 분리 실험 결과</strong><div style="color:#334155; margin-top:2px;">시료(5.0g)와 균형 튜브(5.0g) 대칭 균형 확인 후 원심분리하여 <strong>상층(혈장) · 중간층(백혈구·혈소판) · 하층(적혈구)</strong> 3층 분리 확인(교육용 단순화 모델).</div></div>' +
+            '<div style="border-top:1px solid #e2e8f0; padding-top:6px;"><strong>8. 지역 적합성 평가 (' + fit.score + '점)</strong><div style="color:#334155; margin-top:2px;">' + fitSummaryText + '</div></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div style="display:flex; flex-direction:column; gap:8px; font-size:12.5px;">' +
+          '<div class="info-box emerald" style="padding:10px;"><strong>9. 우리 장치의 장점</strong><div style="margin-top:4px; white-space:pre-wrap; color:#1e293b;">' + escapeHtml(r.strengths || '(6단계에서 작성한 내용이 표시됩니다)') + '</div></div>' +
+          '<div class="info-box amber" style="padding:10px;"><strong>10. 우리 장치의 한계점 및 보완할 점</strong><div style="margin-top:4px; white-space:pre-wrap; color:#1e293b;">' + escapeHtml(r.limitations || '(6단계에서 작성한 내용이 표시됩니다)') + '</div></div>' +
+          '<div class="info-box sky" style="padding:10px;"><strong>11. 우리 기술이 해당 지역에 적합한 이유</strong><div style="margin-top:4px; white-space:pre-wrap; color:#1e293b;">' + escapeHtml(r.suitabilityReason || '(6단계에서 작성한 내용이 표시됩니다)') + '</div></div>' +
+          '<div class="info-box violet" style="padding:10px;"><strong>12. 최종 제안</strong><div style="margin-top:4px; white-space:pre-wrap; color:#1e293b;">' + escapeHtml(r.finalProposal || '(6단계에서 작성한 내용이 표시됩니다)') + '</div></div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderFooter() {
+      var footer = document.getElementById('footer-buttons');
+      var s = state.step;
+      var html = '';
+
+      if (s > 1) {
+        html += '<button type="button" onclick="goToStep(' + (s - 1) + ')" class="btn btn-ghost">← 이전 단계</button>';
+      }
+
+      if (s === 1) {
+        html += '<button type="button" onclick="goToStep(2)" ' + (!state.missionId ? 'disabled' : '') + ' class="btn btn-primary">이 임무 선택하기 →</button>';
+      } else if (s === 2) {
+        html += '<button type="button" onclick="goToStep(3)" class="btn btn-primary">원심분리기 설계 시작 →</button>';
+      } else if (s === 3) {
+        html += '<button type="button" onclick="proceedToExperiment()" class="btn btn-mint">설계 완료 · 실험하러 가기 →</button>';
+      } else if (s === 4) {
+        html += '<button type="button" onclick="proceedToAnalysis()" ' + (!state.experiment.completed ? 'disabled' : '') + ' class="btn btn-primary">설계 결과 분석 및 적합성 평가 →</button>';
+      } else if (s === 5) {
+        html += '<button type="button" onclick="goToStep(6)" class="btn btn-primary">적정기술 제안서 작성 →</button>';
+      } else if (s === 6) {
+        html += '<button type="button" onclick="proceedToFinish()" class="btn btn-mint">최종 제안서 확인 및 제출로 →</button>';
+      } else if (s === 7) {
+        html += '<button type="button" onclick="downloadProposalPNG()" class="btn btn-primary">🖼️ PNG 이미지로 저장</button>';
+      }
+
+      footer.innerHTML = html;
+    }
+
+    function renderAll() {
+      renderHeader();
+      if (state.step === 1) renderStep1();
+      else if (state.step === 2) renderStep2();
+      else if (state.step === 3) renderStep3();
+      else if (state.step === 4) renderStep4();
+      else if (state.step === 5) renderStep5();
+      else if (state.step === 6) renderStep6();
+      else if (state.step === 7) renderStep7();
+      renderFooter();
+      saveState();
+    }
+
+    // ==================== 6. 이벤트 핸들러 ====================
+    function goToStep(targetStep) {
+      if (targetStep > 1 && !state.missionId) {
+        showToast('먼저 1단계에서 해결할 지역 임무를 선택해 주세요!');
+        return;
+      }
+      if (targetStep === 4) {
+        var metrics = calculateMetrics(state.design);
+        if (metrics.stability < 60) {
+          showToast('시료 고정 안정성이 60점 이상이어야 실험 단계로 이동할 수 있습니다.');
+          return;
+        }
+        if (state.missionId === 'C' && !metrics.waterproof) {
+          showToast('열대 지역 임무에서는 방수 가능한 재질을 선택해야 합니다.');
+          return;
+        }
+      }
+      if (targetStep >= 5 && !state.experiment.completed) {
+        showToast('먼저 4단계에서 시료 균형을 맞추고 원심분리 실험을 실행해 주세요!');
+        return;
+      }
+      if (targetStep === 7 && !validateProposalInputs()) return;
+      state.step = targetStep;
+      renderAll();
+    }
+
+    function selectMission(id) {
+      state.missionId = id;
+      renderAll();
+    }
+
+    function updateDesign(key, value) {
+      state.design[key] = value;
+      state.experiment.completed = false;
+      state.experiment.progress = 0;
+      renderAll();
+    }
+
+    function proceedToExperiment() {
+      var metrics = calculateMetrics(state.design);
+      if (metrics.stability < 60) {
+        showToast('⚠️ 시료 고정 안정성이 부족합니다! 보강형 안전 홀더를 선택해 주세요.');
+        return;
+      }
+      if (state.missionId === 'C' && !metrics.waterproof) {
+        showToast('⚠️ 고온 다습한 열대 지역에서는 일반 골판지를 사용할 수 없습니다.');
+        return;
+      }
+      if (!state.initialDesignSnapshot) {
+        state.initialDesignSnapshot = JSON.parse(JSON.stringify(state.design));
+      }
+      state.step = 4;
+      renderAll();
+    }
+
+    function setBalanceMass(val) {
+      state.experiment.balanceMass = val;
+      state.experiment.isBalanced = Math.abs(state.experiment.sampleMass - val) < 0.05;
+      renderAll();
+    }
+
+    function startCentrifugeExperiment() {
+      var metrics = calculateMetrics(state.design);
+      if (metrics.stability < 60) {
+        showToast('시료 고정 안정성이 부족하여 작동할 수 없습니다.');
+        return;
+      }
+      if (!state.experiment.isBalanced) {
+        showToast('시료 튜브와 균형용 튜브의 질량을 5.0g으로 일치시켜 주세요!');
+        return;
+      }
+      if (runTimer) clearInterval(runTimer);
+      state.experiment.isRunning = true;
+      state.experiment.completed = false;
+      state.experiment.progress = 0;
+      renderAll();
+
+      var totalTicks = 24;
+      var tick = 0;
+      runTimer = setInterval(function() {
+        tick++;
+        state.experiment.progress = Math.min(100, Math.round((tick / totalTicks) * 100));
+        if (tick >= totalTicks) {
+          clearInterval(runTimer);
+          runTimer = null;
+          state.experiment.isRunning = false;
+          state.experiment.completed = true;
+          showToast('✨ 원심분리 완료! 혈액이 세 층으로 분리되었습니다.');
+        }
+        renderAll();
+      }, 110);
+    }
+
+    function selectBloodLayer(layerKey) {
+      state.experiment.selectedLayer = layerKey;
+      renderAll();
+    }
+
+    function proceedToAnalysis() {
+      if (!state.experiment.completed) {
+        showToast('먼저 원심분리 실험을 완료해 주세요!');
+        return;
+      }
+      state.step = 5;
+      renderAll();
+    }
+
+    function updateReportField(field, value) {
+      state.report[field] = value;
+      saveState();
+      if (state.step === 6) {
+        var center = document.getElementById('center-panel');
+        center.innerHTML =
+          '<div class="panel-header"><h2 class="sec-title">📄 적정기술 제안서 실시간 미리보기</h2><span class="badge-sky" style="background:#d1fae5; color:#047857;">자동 생성 + 직접 작성 반영</span></div>' +
+          renderProposalDocumentHTML();
+      }
+    }
+
+    function validateProposalInputs() {
+      var r = state.report;
+      if (!r.groupName.trim()) { showToast('⚠️ 모둠명을 입력해 주세요.'); return false; }
+      if (!r.reasonDrive.trim() || !r.reasonMaterial.trim() || !r.reasonHolder.trim() || !r.reasonDetails.trim()) {
+        showToast('⚠️ 1번 항목의 설계 요소 선택 이유(4가지)를 모두 작성해 주세요.');
+        return false;
+      }
+      if (!r.strengths.trim()) { showToast('⚠️ 2번 항목(우리 장치의 장점)을 작성해 주세요.'); return false; }
+      if (!r.limitations.trim()) { showToast('⚠️ 3번 항목(우리 장치의 한계점 및 보완할 점)을 작성해 주세요.'); return false; }
+      if (!r.suitabilityReason.trim()) { showToast('⚠️ 4번 항목(우리 기술이 해당 지역에 적합한 이유)을 작성해 주세요.'); return false; }
+      if (!r.finalProposal.trim()) { showToast('⚠️ 5번 항목(최종 제안)을 작성해 주세요.'); return false; }
+      return true;
+    }
+
+    function proceedToFinish() {
+      if (!validateProposalInputs()) return;
+      state.step = 7;
+      renderAll();
+    }
+
+    // ==================== 7. 고해상도 2배 스케일 PNG 제안서 저장 ====================
+    function wrapTextLines(ctx, text, maxWidth) {
+      var paragraphs = String(text || '').split(/\r?\n/);
+      var lines = [];
+      paragraphs.forEach(function(p) {
+        if (!p.trim()) {
+          lines.push('');
+          return;
+        }
+        var current = '';
+        for (var i = 0; i < p.length; i++) {
+          var ch = p.charAt(i);
+          var test = current + ch;
+          if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+            lines.push(current);
+            current = ch;
+          } else {
+            current = test;
+          }
+        }
+        if (current) lines.push(current);
+      });
+      return lines.length > 0 ? lines : ['(내용 없음)'];
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r, fill, stroke, lineWidth) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 2; ctx.stroke(); }
+    }
+
+    function drawDeviceOnCanvas(ctx, cx, cy, design) {
+      var mat = MATERIALS[design.material] || MATERIALS.wax;
+      var radiusPx = 42 + (design.radius - 5) * 3.8;
+      var tubeOffset = Math.max(22, radiusPx - 18);
+
+      drawRoundedRect(ctx, cx - 145, cy - 115, 290, 230, 18, '#f8fbff', '#cbd5e1', 2);
+
+      if (design.drive === 'pull') {
+        ctx.strokeStyle = design.cordMaterial === 'kevlar' ? '#eab308' : '#3b82f6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx - 125, cy - 4); ctx.lineTo(cx + 125, cy - 4);
+        ctx.moveTo(cx - 125, cy + 4); ctx.lineTo(cx + 125, cy + 4);
+        ctx.stroke();
+        drawRoundedRect(ctx, cx - 135, cy - 16, 14, 32, 6, '#60a5fa', '#1d4ed8', 2);
+        drawRoundedRect(ctx, cx + 121, cy - 16, 14, 32, 6, '#60a5fa', '#1d4ed8', 2);
+      } else if (design.drive === 'crank') {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(cx - 12, cy, 24, 92);
+        drawRoundedRect(ctx, cx - 55, cy + 88, 110, 12, 6, '#94a3b8', null);
+      } else if (design.drive === 'pedal') {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(cx - 10, cy, 20, 92);
+        drawRoundedRect(ctx, cx - 65, cy + 88, 130, 12, 6, '#64748b', null);
+        drawRoundedRect(ctx, cx - 55, cy + 68, 48, 11, 5, '#d97706', '#1e293b', 1.5);
+      }
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radiusPx, 0, Math.PI * 2);
+      ctx.fillStyle = mat.color;
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = mat.stroke;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#334155';
+      ctx.stroke();
+
+      var lx = cx - tubeOffset;
+      var rx = cx + tubeOffset;
+      if (design.holder === 'reinforced') {
+        drawRoundedRect(ctx, lx - 15, cy - 11, 30, 22, 5, '#10b981', '#065f46', 1.5);
+        drawRoundedRect(ctx, rx - 15, cy - 11, 30, 22, 5, '#10b981', '#065f46', 1.5);
+      }
+      drawRoundedRect(ctx, lx - 12, cy - 5, 24, 10, 4, '#ffffff', '#1e293b', 1.5);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(lx - 10, cy - 4, 8, 8);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(lx, cy - 4, 10, 8);
+
+      drawRoundedRect(ctx, rx - 12, cy - 5, 24, 10, 4, '#ffffff', '#1e293b', 1.5);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(rx - 10, cy - 4, 20, 8);
+
+      if (design.drive === 'crank') {
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + 34, cy - 26);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx + 34, cy - 26, 8, 0, Math.PI * 2);
+        ctx.fillStyle = '#10b981';
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 13px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(DRIVE_TYPES[design.drive].name + ' · ' + mat.name + ' · 반지름 ' + design.radius + 'cm', cx, cy + 104);
+      ctx.textAlign = 'left';
+    }
+
+    function downloadProposalPNG() {
+      if (!validateProposalInputs()) return;
+
+      var m = MISSIONS[state.missionId];
+      var d = state.design;
+      var metrics = calculateMetrics(d);
+      var fit = evaluateMissionFit(m.id, metrics, d);
+      var r = state.report;
+      var initialSnap = state.initialDesignSnapshot || d;
+      var initialMetrics = calculateMetrics(initialSnap);
+      var isModified = JSON.stringify(initialSnap) !== JSON.stringify(d);
+
+      var width = 1140;
+      var pad = 48;
+      var contentW = width - pad * 2;
+      var lineH = 27;
+
+      var measureCanvas = document.createElement('canvas');
+      var mCtx = measureCanvas.getContext('2d');
+      mCtx.font = '500 17px "Malgun Gothic", sans-serif';
+
+      var missionLines = wrapTextLines(mCtx, m.summary, contentW - 360);
+      var problemLines = wrapTextLines(mCtx, m.problem, contentW - 360);
+
+      var rdLines = wrapTextLines(mCtx, r.reasonDrive, contentW - 64);
+      var rmLines = wrapTextLines(mCtx, r.reasonMaterial, contentW - 64);
+      var rhLines = wrapTextLines(mCtx, r.reasonHolder, contentW - 64);
+      var rdtLines = wrapTextLines(mCtx, r.reasonDetails, contentW - 64);
+
+      var sLines = wrapTextLines(mCtx, r.strengths, contentW - 44);
+      var lLines = wrapTextLines(mCtx, r.limitations, contentW - 44);
+      var srLines = wrapTextLines(mCtx, r.suitabilityReason, contentW - 44);
+      var fpLines = wrapTextLines(mCtx, r.finalProposal, contentW - 44);
+
+      var topBlockH = Math.max(255, 76 + missionLines.length * 22 + problemLines.length * 22);
+      var reasonsH = 74 + (rdLines.length + rmLines.length + rhLines.length + rdtLines.length) * lineH + 84;
+      var boxSH = 58 + sLines.length * lineH;
+      var boxLH = 58 + lLines.length * lineH;
+      var boxSRH = 58 + srLines.length * lineH;
+      var boxFPH = 58 + fpLines.length * lineH;
+
+      var totalHeight = 156 + topBlockH + reasonsH + 178 + boxSH + boxLH + boxSRH + boxFPH + 130;
+
+      var scale = 2;
+      var canvas = document.createElement('canvas');
+      canvas.width = width * scale;
+      canvas.height = totalHeight * scale;
+      var ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = '#f4f8ff';
+      ctx.fillRect(0, 0, width, totalHeight);
+      drawRoundedRect(ctx, 24, 24, width - 48, totalHeight - 48, 28, '#ffffff', '#cbd5e1', 2);
+
+      var y = 48;
+      drawRoundedRect(ctx, pad, y, contentW, 104, 20, '#e8f3ff', '#93c5fd', 2);
+      ctx.fillStyle = '#0369a1';
+      ctx.font = 'bold 14px "Malgun Gothic", sans-serif';
+      ctx.fillText('고등학교 2학년 생명과학 · 세포와 물질대사 적정기술 제안서', pad + 24, y + 30);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 24px "Malgun Gothic", sans-serif';
+      ctx.fillText('제안 기술명: ' + (r.proposalTitle || '상황 맞춤형 간이 혈액 원심분리기'), pad + 24, y + 66);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 16px "Malgun Gothic", sans-serif';
+      ctx.fillText('모둠명: ' + r.groupName, width - pad - 24, y + 34);
+      ctx.fillStyle = '#047857';
+      ctx.font = 'bold 15px "Malgun Gothic", sans-serif';
+      ctx.fillText('선택 지역: ' + m.title, width - pad - 24, y + 64);
+      ctx.textAlign = 'left';
+
+      y += 124;
+
+      drawDeviceOnCanvas(ctx, pad + 145, y + 122, d);
+
+      var infoX = pad + 312;
+      var infoW = contentW - 312;
+      drawRoundedRect(ctx, infoX, y, infoW, topBlockH, 16, '#f8fafc', '#e2e8f0', 1.5);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 15px "Malgun Gothic", sans-serif';
+      ctx.fillText('선택한 지역 및 환경적 제약 (' + m.badge + ')', infoX + 18, y + 26);
+      ctx.fillStyle = '#334155';
+      ctx.font = '500 14.5px "Malgun Gothic", sans-serif';
+      var curY = y + 50;
+      missionLines.forEach(function(line) {
+        ctx.fillText(line, infoX + 18, curY);
+        curY += 22;
+      });
+      curY += 8;
+      ctx.fillStyle = '#991b1b';
+      ctx.font = 'bold 15px "Malgun Gothic", sans-serif';
+      ctx.fillText('해결하고자 하는 지역 문제', infoX + 18, curY);
+      curY += 24;
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '500 14.5px "Malgun Gothic", sans-serif';
+      problemLines.forEach(function(line) {
+        ctx.fillText(line, infoX + 18, curY);
+        curY += 22;
+      });
+
+      y += topBlockH + 18;
+
+      drawRoundedRect(ctx, pad, y, contentW, reasonsH, 18, '#f0f9ff', '#bae6fd', 1.6);
+      ctx.fillStyle = '#0369a1';
+      ctx.font = 'bold 17px "Malgun Gothic", sans-serif';
+      ctx.fillText('설계 요소 및 각 요소를 선택한 이유', pad + 22, y + 32);
+
+      var ry = y + 58;
+      var reasonGroups = [
+        { head: '• 회전 방식: ' + DRIVE_TYPES[d.drive].name, lines: rdLines },
+        { head: '• 원판 및 본체 재료: ' + MATERIALS[d.material].name, lines: rmLines },
+        { head: '• 시료 고정 장치: ' + HOLDERS[d.holder].name, lines: rhLines },
+        { head: '• 세부 설계: 반지름 ' + d.radius + 'cm · 작동 시간 ' + d.duration + '분 · ' + getDetailSummaryText(d), lines: rdtLines }
+      ];
+      reasonGroups.forEach(function(rg) {
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 15px "Malgun Gothic", sans-serif';
+        ctx.fillText(rg.head, pad + 24, ry);
+        ry += 23;
+        ctx.fillStyle = '#334155';
+        ctx.font = '500 15.5px "Malgun Gothic", sans-serif';
+        rg.lines.forEach(function(ln) {
+          ctx.fillText(ln, pad + 36, ry);
+          ry += lineH;
+        });
+        ry += 6;
+      });
+
+      y += reasonsH + 18;
+
+      drawRoundedRect(ctx, pad, y, contentW, 154, 18, '#f8fafc', '#cbd5e1', 1.5);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 16.5px "Malgun Gothic", sans-serif';
+      ctx.fillText('제작 비용 · 성능 평가 · 혈액 분리 실험 · 지역 적합성 평가 (' + fit.score + '점)', pad + 20, y + 30);
+
+      var statItems = [
+        { k: '총 제작 비용', v: metrics.cost + ' P' },
+        { k: '총 장치 무게', v: metrics.weight + ' g' },
+        { k: '내구성', v: metrics.durability + '점' },
+        { k: '내습성', v: metrics.moisture + '점' },
+        { k: '사용 편의성', v: metrics.ease + '점' },
+        { k: '고정 안정성', v: metrics.stability + '점' }
+      ];
+      var pillW = (contentW - 40 - 12 * 5) / 6;
+      statItems.forEach(function(st, idx) {
+        var px = pad + 20 + idx * (pillW + 12);
+        drawRoundedRect(ctx, px, y + 42, pillW, 52, 12, '#ffffff', '#cbd5e1', 1.5);
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(st.k, px + pillW / 2, y + 61);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 16.5px "Malgun Gothic", sans-serif';
+        ctx.fillText(st.v, px + pillW / 2, y + 84);
+      });
+      ctx.textAlign = 'left';
+
+      var fitLine = fit.checks.map(function(c) { return c.label.split(' (')[0] + ':' + c.status; }).join(' / ');
+      var cmpLine = isModified
+        ? '최초(' + initialMetrics.cost + 'P,' + initialMetrics.weight + 'g)→수정(' + metrics.cost + 'P,' + metrics.weight + 'g)'
+        : '최초 설계 유지';
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 13.5px "Malgun Gothic", sans-serif';
+      ctx.fillText('• 혈액 분리(5.0g 대칭 균형): 혈장·백혈구/혈소판·적혈구 3층 분리 확인  |  적합성: ' + fitLine + '  |  ' + cmpLine, pad + 20, y + 126);
+
+      y += 174;
+
+      var sections = [
+        { title: '우리 장치의 장점', lines: sLines, bg: '#ecfdf5', border: '#6ee7b7', titleColor: '#065f46', h: boxSH },
+        { title: '우리 장치의 한계점 및 보완할 점', lines: lLines, bg: '#fffbeb', border: '#fcd34d', titleColor: '#92400e', h: boxLH },
+        { title: '우리 기술이 해당 지역에 적합한 이유', lines: srLines, bg: '#f0f9ff', border: '#7dd3fc', titleColor: '#0369a1', h: boxSRH },
+        { title: '최종 제안', lines: fpLines, bg: '#f5f3ff', border: '#c4b5fd', titleColor: '#5b21b6', h: boxFPH }
+      ];
+
+      sections.forEach(function(sec) {
+        drawRoundedRect(ctx, pad, y, contentW, sec.h, 18, sec.bg, sec.border, 1.8);
+        ctx.fillStyle = sec.titleColor;
+        ctx.font = 'bold 17px "Malgun Gothic", sans-serif';
+        ctx.fillText(sec.title, pad + 22, y + 32);
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '500 17px "Malgun Gothic", sans-serif';
+        sec.lines.forEach(function(line, i) {
+          ctx.fillText(line, pad + 22, y + 62 + i * lineH);
+        });
+        y += sec.h + 18;
+      });
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 13px "Malgun Gothic", sans-serif';
+      ctx.fillText('※ 본 제안서의 성능 수치는 수업용 가상 데이터이며, 혈액 분리 결과는 고등학교 생명과학 학습을 위해 단순화한 교육용 모델입니다.', pad, totalHeight - 40);
+
+      var safeGroup = (r.groupName || '모둠명').trim().replace(/[\/:*?"<>|\s]+/g, '');
+      var fileName = safeGroup + '_' + m.shortName + '_적정기술제안서.png';
+
+      var link = document.createElement('a');
+      link.download = fileName;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast('🎉 \'' + fileName + '\' 파일로 저장되었습니다!');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderAll);
+    } else {
+      renderAll();
+    }
+  </script>
+</body>
+</html>
